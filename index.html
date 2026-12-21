@@ -101,6 +101,7 @@ details summary{cursor:pointer;font-weight:700}
 .tchip{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:9px;background:var(--card);border:1.5px solid var(--c);font-size:13px;font-weight:700;line-height:1.25;cursor:grab;touch-action:none;user-select:none;max-width:100%}
 .tchip i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
 .tchip small{font-size:11px;color:var(--mut);font-weight:800}
+.tchip .cx{border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;min-width:24px;min-height:24px}.tchip .cx:hover{color:var(--bad)}
 .tchip.picked{outline:3px solid var(--or);outline-offset:1px}.tchip.moving{opacity:.35}
 .ghost{position:fixed;z-index:60;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.25)}
 body.dragging{cursor:grabbing}body.dragging [data-drop]{outline:1.5px dashed #9CC3EA;outline-offset:2px}
@@ -186,7 +187,7 @@ function suggest(cats){const m=(c,v)=>cats.includes(c)?v:0;const mx=(...a)=>Math
  return{R:mx(m("Student Retention",5),m("Revenue Protection",5),m("Revenue Growth",5),m("Risk Prevention",4),m("Parent Satisfaction",2)),X:mx(m("Parent Satisfaction",5),m("Student Engagement",5),m("Student Retention",3)),E:mx(m("Educational Quality",5),m("Tutor Performance",4),m("Student Engagement",3)),O:mx(m("Operational Efficiency",5),m("Tutor Utilization",5)),S:3};}
 function seed(){
  const kpis={};KSEED.forEach(([id,name,unit,dir,area])=>kpis[id]={name,unit,dir,area,base:null,baseDate:'',target:null,actual:null,freq:'Monthly',src:'',hist:[]});
- const tasks=TSEED.map((t,i)=>({id:'t'+(i+1),bs:t[0],name:t[1],k1:t[2],k2:t[3],obj:t[4],cats:t[5],desc:t[6],spec:'',freq:'Monthly',src:'',status:'Not started',impl:'',attr:'',ctrl:'',factors:'',cost:null,benefit:null,score:suggest(t[5])}));
+ const tasks=TSEED.map((t,i)=>({id:'t'+(i+1),bs:t[0],name:t[1],k1:t[2],k2:t[3],obj:t[4],cats:t[5],desc:t[6],specs:[],freq:'Monthly',src:'',status:'Not started',impl:'',attr:'',ctrl:'',factors:'',cost:null,benefit:null,score:suggest(t[5])}));
  return{v:1,weights:{R:30,X:25,E:20,O:15,S:10},org:JSON.parse(JSON.stringify(ORG)),bsq:JSON.parse(JSON.stringify(BSQ)),tasks,kpis,calc:{currency:'EGP'},seq:TSEED.length};
 }
 
@@ -194,9 +195,10 @@ function seed(){
 let SAVED=null;try{SAVED=JSON.parse($('saved-state').textContent);}catch(e){}
 const STAMP=SAVED?.savedAt||'seed';
 const KEY='ischool-impact-v1';
-const base=()=>{const b=JSON.parse(JSON.stringify(SAVED||seed()));delete b.savedAt;return b;};
+const mig=b=>{(b.tasks||[]).forEach(t=>{if(!Array.isArray(t.specs))t.specs=t.spec?[t.spec]:[];delete t.spec;});return b;};
+const base=()=>{const b=JSON.parse(JSON.stringify(SAVED||seed()));delete b.savedAt;return mig(b);};
 const BASEJ=JSON.stringify(base());
-let S;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');S=o&&o.base===STAMP?o.data:base();}catch(e){S=base();}
+let S;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');S=o&&o.base===STAMP?mig(o.data):base();}catch(e){S=base();}
 const dirty=()=>JSON.stringify(S)!==BASEJ;
 let ART=null,saving=false,msg='';
 function persist(){try{dirty()?localStorage.setItem(KEY,JSON.stringify({base:STAMP,data:S})):localStorage.removeItem(KEY);}catch(e){}status();}
@@ -263,9 +265,9 @@ function render(){nav();$('main').innerHTML=({overview:vOverview,tasks:vTasks,im
 function vOverview(){
  const st=S.bsq.map(b=>({b,...squadStats(b.id)}));const maxE=Math.max(1,...st.map(s=>s.exp));const maxP=Math.max(.01,...st.map(s=>Math.abs(s.pts)));
  const measured=Object.keys(S.kpis).filter(id=>ach(id)!=null).length,used=new Set(S.tasks.flatMap(tk)).size;
- const unassigned=S.tasks.filter(t=>!t.spec).length;
+ const unassigned=S.tasks.filter(t=>!t.specs.length).length;
  const top=[...st].sort((a,b)=>b.pts-a.pts||b.expSum-a.expSum)[0];
- const ppl={};S.tasks.forEach(t=>{if(t.spec)(ppl[t.spec]=ppl[t.spec]||[]).push(t);});
+ const ppl={};S.tasks.forEach(t=>t.specs.forEach(n=>(ppl[n]=ppl[n]||[]).push(t)));
  return `<h2>${measured?h(top.b.name)+' is contributing most so far':'Which squad contributes most? Nothing is measured yet'}</h2>
  <p class="lede">${S.tasks.length} tasks across ${S.bsq.length} squads are mapped to ${used} business KPIs. ${measured} of those KPIs have a baseline, target and actual, so measured contribution can only be shown for them. Expected scores show planned importance; measured contribution shows results.</p>
  <div class="grid">
@@ -273,16 +275,16 @@ function vOverview(){
   <section class="panel"><h3>Measured contribution by squad</h3><p class="sm mut">KPI achievement points, each KPI split between the tasks that share it, so nothing is counted twice</p><div class="bars">${st.map(s=>`<div class="b"><span class="sm"><b>${h(s.b.name)}</b><br><span class="mut">${s.meas} KPIs measured</span></span><div class="track">${s.meas?`<div class="fill o" style="width:${Math.max(8,Math.abs(s.pts)/maxP*100)}%">${r1(s.pts)}</div>`:'<span class="sm mut" style="padding:2px 8px;display:block">not measured yet</span>'}</div></div>`).join('')}</div></section>
  </div>
  <div class="stats"><div class="stat"><b>${S.tasks.length}</b><span>tasks</span></div><div class="stat"><b>${used}</b><span>KPIs affected</span></div><div class="stat"><b>${measured}</b><span>KPIs measured</span></div><div class="stat"><b class="${unassigned?'warnc':''}">${unassigned}</b><span>tasks without a specialist</span></div><div class="stat"><b>${S.tasks.filter(t=>t.status==='Done').length}</b><span>tasks done</span></div><div class="stat"><b>${S.tasks.filter(t=>warnings(t).length).length}</b><span>results missing evidence</span></div></div>
- <section class="panel"><h3>1 · What is each team member working on?</h3>${Object.keys(ppl).length?`<div class="scroll"><table class="stack"><thead><tr><th>Specialist</th><th>Squad</th><th>Tasks</th></tr></thead><tbody>${Object.entries(ppl).map(([p,ts])=>`<tr><td><b>${h(p)}</b></td><td>${[...new Set(ts.map(t=>t.bs))].map(sqChip).join('')}</td><td>${ts.map(t=>`<a href="#tasks" data-a="open" data-id="${t.id}">${h(t.name)}</a> <span class="tag">${h(t.status)}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:''}<p class="note">${unassigned} tasks have no executing specialist yet. Assign them in the Tasks tab; the list comes from each squad's members in the org tree.</p></section>
+ <section class="panel"><h3>1 · What is each team member working on?</h3>${Object.keys(ppl).length?`<div class="scroll"><table class="stack"><thead><tr><th>Specialist</th><th>Squad</th><th>Tasks</th></tr></thead><tbody>${Object.entries(ppl).map(([p,ts])=>`<tr><td><b>${h(p)}</b></td><td>${[...new Set(ts.map(t=>t.bs))].map(sqChip).join('')}</td><td>${ts.map(t=>`<a href="#tasks" data-a="open" data-id="${t.id}">${h(t.name)}</a> <span class="tag">${h(t.status)}</span>${t.specs.length>1?' <span class="sm mut">with '+h(t.specs.filter(x=>x!==p).join(', '))+'</span>':''}`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:''}<p class="note">${unassigned} tasks have no executing specialist yet. Assign them on the tree or in any task's details. A task can have several people.</p></section>
  <section class="panel"><h3>2–4 · KPI, targeted improvement and actual result per task</h3><div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>KPI affected</th><th>Targeted improvement</th><th>Actual result</th><th>Achievement</th><th>Evidence</th></tr></thead><tbody>${S.tasks.map(t=>{const k=S.kpis[t.k1];return `<tr class="click" data-a="open" data-id="${t.id}"><td><b>${h(t.name)}</b><br>${sqChip(t.bs)}</td><td>${h(k?.name||'—')}${t.k2&&S.kpis[t.k2]?'<br><span class="sm mut">+ '+h(S.kpis[t.k2].name)+'</span>':''}</td><td>${k&&k.base!=null&&k.target!=null?f(k.base,k.unit)+' → '+f(k.target,k.unit):'—'}</td><td>${k?fd(diff(t.k1),k.unit):'—'}</td><td>${achHtml(ach(t.k1))}</td><td>${t.attr?'<span class="tag">'+h(t.attr)+'</span>':'<span class="mut sm">—</span>'}</td></tr>`;}).join('')}</tbody></table></div></section>`;
 }
 
 /* Tasks */
 function vTasks(){
- const q=filt.q.toLowerCase();const ts=S.tasks.filter(t=>(!filt.sq||t.bs===filt.sq)&&(!filt.st||t.status===filt.st)&&(!q||(t.name+' '+t.spec+' '+(S.kpis[t.k1]?.name||'')).toLowerCase().includes(q)));
+ const q=filt.q.toLowerCase();const ts=S.tasks.filter(t=>(!filt.sq||t.bs===filt.sq)&&(!filt.st||t.status===filt.st)&&(!q||(t.name+' '+t.specs.join(' ')+' '+(S.kpis[t.k1]?.name||'')).toLowerCase().includes(q)));
  return `<h2>Tasks and the KPIs they move</h2><p class="lede">Click a task to edit all fields: description, objective, categories, KPIs, baseline, target, actual, scoring, attribution and ROI. Baseline, target and actual belong to the KPI, so tasks that share a KPI share one set of numbers.</p>
  <div class="filters"><input type="search" id="fq" placeholder="Search tasks, people or KPIs" value="${h(filt.q)}" aria-label="Search"><select id="fsq" aria-label="Squad">${opt(filt.sq,S.bsq.map(b=>[b.id,b.name]),'All squads')}</select><select id="fst" aria-label="Status">${opt(filt.st,STATUS,'All statuses')}</select><button class="btn solid" data-a="add">+ Add task</button></div>
- <div class="panel scroll" style="padding:6px"><table class="stack"><thead><tr><th>Task</th><th>Squad · lead</th><th>Specialist</th><th>KPI</th><th>Baseline</th><th>Target</th><th>Actual</th><th>Ach.</th><th>Exp. score</th><th>Status</th></tr></thead><tbody>${ts.map(t=>{const k=S.kpis[t.k1]||{};const w=warnings(t).length;return `<tr class="click" data-a="open" data-id="${t.id}"><td><b>${h(t.name)}</b>${w?` <span class="tag warnc" title="${h(warnings(t).join('; '))}">${w} check</span>`:''}</td><td>${sqChip(t.bs)}<br><span class="sm mut">${h(leadOf(t.bs).n)}</span></td><td>${t.spec?h(t.spec):'<span class="mut">Unassigned</span>'}</td><td>${h(k.name||'—')}</td><td>${f(k.base,k.unit)}</td><td>${f(k.target,k.unit)}</td><td>${f(kA(t.k1),k.unit)}</td><td>${achHtml(ach(t.k1))}</td><td><b>${score(t)}</b></td><td>${h(t.status)}</td></tr>`;}).join('')||'<tr><td colspan="10" class="mut">No tasks match.</td></tr>'}</tbody></table></div>`;
+ <div class="panel scroll" style="padding:6px"><table class="stack"><thead><tr><th>Task</th><th>Squad · lead</th><th>Specialists</th><th>KPI</th><th>Baseline</th><th>Target</th><th>Actual</th><th>Ach.</th><th>Exp. score</th><th>Status</th></tr></thead><tbody>${ts.map(t=>{const k=S.kpis[t.k1]||{};const w=warnings(t).length;return `<tr class="click" data-a="open" data-id="${t.id}"><td><b>${h(t.name)}</b>${w?` <span class="tag warnc" title="${h(warnings(t).join('; '))}">${w} check</span>`:''}</td><td>${sqChip(t.bs)}<br><span class="sm mut">${h(leadOf(t.bs).n)}</span></td><td>${t.specs.length?t.specs.map(h).join('<br>'):'<span class="mut">Unassigned</span>'}</td><td>${h(k.name||'—')}</td><td>${f(k.base,k.unit)}</td><td>${f(k.target,k.unit)}</td><td>${f(kA(t.k1),k.unit)}</td><td>${achHtml(ach(t.k1))}</td><td><b>${score(t)}</b></td><td>${h(t.status)}</td></tr>`;}).join('')||'<tr><td colspan="10" class="mut">No tasks match.</td></tr>'}</tbody></table></div>`;
 }
 let openTask=null;
 function drawer(id){const t=S.tasks.find(x=>x.id===id);if(!t){closeD();return;}openTask=id;const P='T.'+id+'.';
@@ -290,7 +292,7 @@ function drawer(id){const t=S.tasks.find(x=>x.id===id);if(!t){closeD();return;}o
  const kblock=kid=>{const k=S.kpis[kid];if(!k)return '';const on=tasksOn(kid);const ca=calcActual(kid);return `<div class="panel"><h3>${h(k.name)}</h3><p class="sm mut">${on.length>1?'Shared with '+(on.length-1)+' other task'+(on.length>2?'s':'')+' — this task gets '+Math.round(share(t,kid)*100)+'% of the result (by expected score).':'Only this task affects this KPI.'} Unit: ${h(k.unit)} · ${k.dir>0?'higher is better':'lower is better'}</p><div class="kgrid"><label class="f">Current baseline ${inp('K.'+kid+'.base',k.base)}</label><label class="f">Baseline date ${inp('K.'+kid+'.baseDate',k.baseDate,'date')}</label><label class="f">Target value ${inp('K.'+kid+'.target',k.target)}</label><label class="f">Actual value ${ca!=null?`<input value="${h(f(ca,k.unit))}" disabled title="Calculated in Weights & inputs">`:inp('K.'+kid+'.actual',k.actual)}</label></div><div class="stats"><div class="stat"><b>${fd(diff(kid),k.unit)}</b><span>difference</span></div><div class="stat"><b>${achHtml(ach(kid))}</b><span>achievement</span></div><div class="stat">${spark(k.hist,k.dir)}<span>trend</span></div></div></div>`;};
  $('dbody').innerHTML=`<div class="dh"><div><span class="sm mut">Task</span><h2 style="margin-top:0">${h(t.name)}</h2>${sqChip(t.bs)} <span class="chip">Lead: ${h(pn(leadOf(t.bs)))}</span></div><button class="x" data-a="close" aria-label="Close">×</button></div>
  ${wn.length?`<div class="note">${wn.map(h).join('<br>')}</div>`:''}
- <div class="panel"><div class="kgrid"><label class="f">1 · Task name ${inp(P+'name',t.name,'text')}</label><label class="f">2 · Assigned squad <select data-b="${P}bs">${opt(t.bs,S.bsq.map(b=>[b.id,b.name]))}</select></label><label class="f">3 · Responsible squad lead <input value="${h(pn(leadOf(t.bs)))}" disabled></label><label class="f">4 · Executing specialist <select data-b="${P}spec">${opt(t.spec,ppl.map(p=>p.n),'Unassigned')}</select></label><label class="f">15 · Status <select data-b="${P}status">${opt(t.status,STATUS)}</select></label><label class="f">13 · Measurement frequency <select data-b="${P}freq">${opt(t.freq,FREQ)}</select></label><label class="f">14 · Data source ${inp(P+'src',t.src,'text','','placeholder="e.g. renewal report, LMS, survey"')}</label></div>
+ <div class="panel"><div class="kgrid"><label class="f">1 · Task name ${inp(P+'name',t.name,'text')}</label><label class="f">2 · Assigned squad <select data-b="${P}bs">${opt(t.bs,S.bsq.map(b=>[b.id,b.name]))}</select></label><label class="f">3 · Responsible squad lead <input value="${h(pn(leadOf(t.bs)))}" disabled></label><div class="f" style="font-size:12px;font-weight:700;color:var(--mut)">4 · Executing specialists<div class="chips">${t.specs.map(n=>`<span class="chip">${h(n)}<button class="lnk" data-a="rmspec" data-n="${h(n)}" aria-label="Remove ${h(n)}">×</button></span>`).join('')||'<span class="sm">Unassigned</span>'}</div><select id="addspec" aria-label="Add a specialist"><option value="">+ Add a person…</option>${[['This squad',ppl],['Other people',allPeople().filter(p=>!ppl.some(x=>x.n===p.n))]].map(([g,a])=>{const o=a.filter(p=>!t.specs.includes(p.n)).map(p=>`<option value="${h(p.n)}">${h(pn(p))}</option>`).join('');return o?`<optgroup label="${g}">${o}</optgroup>`:'';}).join('')}</select></div><label class="f">15 · Status <select data-b="${P}status">${opt(t.status,STATUS)}</select></label><label class="f">13 · Measurement frequency <select data-b="${P}freq">${opt(t.freq,FREQ)}</select></label><label class="f">14 · Data source ${inp(P+'src',t.src,'text','','placeholder="e.g. renewal report, LMS, survey"')}</label></div>
  <label class="f" style="margin-top:10px">5 · Task description <textarea data-b="${P}desc" rows="2">${h(t.desc)}</textarea></label>
  <label class="f" style="margin-top:10px">6 · Business objective ${inp(P+'obj',t.obj,'text')}</label>
  <div style="margin-top:10px"><span class="f" style="font-size:12px;font-weight:700;color:var(--mut)">7 · Business impact categories</span><div>${CATS.map(([c,d])=>`<label class="chip" title="${h(d)}"><input type="checkbox" data-cat="${h(c)}" ${t.cats.includes(c)?'checked':''} style="width:auto"> ${h(c)}</label>`).join('')}</div></div>
@@ -351,21 +353,21 @@ const PAL=['#0A8DCC','#C5282D','#8A5A00','#1F2A55'];
 function bsForOrg(qid){return S.bsq.find(b=>b.org===qid);}
 function ensureBs(qid){let b=bsForOrg(qid);if(!b){const q=orgSq(qid);b={id:'b'+(++S.seq),name:q?q.name:'Shared Team Operations',org:qid,c:PAL[S.bsq.length%PAL.length]};S.bsq.push(b);}return b;}
 const orgOf=t=>bsq(t.bs).org;
-let libAll=false,picked=null;
-function chips(ts,empty){return ts.length?ts.map(t=>{const b=bsq(t.bs),k=S.kpis[t.k1];return `<span class="tchip${picked===t.id?' picked':''}" data-drag="${t.id}" style="--c:${b.c}" title="${h(b.name)} · KPI: ${h(k?.name||'none')} · score ${score(t)}" tabindex="0" role="button" aria-label="Task ${h(t.name)}"><i></i>${h(t.name)}<small>${score(t)}</small></span>`;}).join(''):`<span class="sm mut">${empty}</span>`;}
+let libAll=false,picked=null,pickedSrc='';
+function chips(ts,empty,who){return ts.length?ts.map(t=>{const b=bsq(t.bs),k=S.kpis[t.k1],n=t.specs.length;return `<span class="tchip${picked===t.id&&pickedSrc===(who||'')?' picked':''}" data-drag="${t.id}" data-who="${h(who||'')}" style="--c:${b.c}" title="${h(b.name)} · KPI: ${h(k?.name||'none')} · score ${score(t)}${n?' · '+h(t.specs.join(', ')):''}" tabindex="0" role="button" aria-label="Task ${h(t.name)}"><i></i>${h(t.name)}<small>${score(t)}${n>1||(n&&!who)?' · '+n+(n>1?' people':' person'):''}</small>${who?`<button class="cx" data-a="unassign" data-id="${t.id}" data-n="${h(who)}" aria-label="Remove ${h(who)} from ${h(t.name)}">×</button>`:''}</span>`;}).join(''):`<span class="sm mut">${empty}</span>`;}
 function vOrg(){const o=S.org;
- const person=(p,drop,extra='')=>`<div class="who" data-drop="${drop}"><div class="wn"><span><b>${h(p.n)}</b>${p.id?' <span class="tag">'+h(p.id)+'</span>':''}</span>${extra}</div><div class="chips">${chips(S.tasks.filter(t=>t.spec===p.n),'Drop tasks here')}</div></div>`;
+ const person=(p,drop,extra='')=>`<div class="who" data-drop="${drop}"><div class="wn"><span><b>${h(p.n)}</b>${p.id?' <span class="tag">'+h(p.id)+'</span>':''}</span>${extra}</div><div class="chips">${chips(S.tasks.filter(t=>t.specs.includes(p.n)),'Drop tasks here',p.n)}</div></div>`;
  const sq=q=>{const bs=S.bsq.filter(b=>b.org===q.id);const c=bs[0]?.c||'#056FEC';const ts=S.tasks.filter(t=>orgOf(t)===q.id);
-  return `<div class="sq" style="--c:${c}"><h4>${h(q.name)}</h4><div>${bs.map(b=>sqChip(b.id)).join('')}</div><div class="sm mut" style="margin:4px 0">${ts.length} tasks · ${ts.filter(t=>!t.spec).length} without a specialist</div>
-  <div class="backlog" data-drop="sq:${q.id}"><div class="sm"><b>Squad backlog</b> <span class="mut">— drop here to give the task to this squad</span></div><div class="chips">${chips(ts.filter(t=>!t.spec),'Empty')}</div></div>
+  return `<div class="sq" style="--c:${c}"><h4>${h(q.name)}</h4><div>${bs.map(b=>sqChip(b.id)).join('')}</div><div class="sm mut" style="margin:4px 0">${ts.length} tasks · ${ts.filter(t=>!t.specs.length).length} without a specialist</div>
+  <div class="backlog" data-drop="sq:${q.id}"><div class="sm"><b>Squad backlog</b> <span class="mut">— drop here to give the task to this squad</span></div><div class="chips">${chips(ts.filter(t=>!t.specs.length),'Empty')}</div></div>
   <div class="sm mut" style="margin-top:8px">Squad lead <button class="lnk" data-a="editlead" data-q="${q.id}">edit</button></div>${person(q.lead,'m:'+q.id+':-1')}
   <div class="sm mut" style="margin-top:6px">Members</div>${q.mem.map((m,i)=>person(m,'m:'+q.id+':'+i,`<button class="lnk" data-a="rmmem" data-q="${q.id}" data-i="${i}" aria-label="Remove ${h(m.n)}">remove</button>`)).join('')||'<span class="sm mut">No members</span>'}
   <div style="display:flex;gap:4px;margin-top:6px"><input id="nm-${q.id}" placeholder="New member" aria-label="New member name"><input id="ni-${q.id}" placeholder="ID" aria-label="Employee ID" style="width:70px"><button class="btn sm" data-a="addmem" data-q="${q.id}">Add</button></div></div>`;};
- const lib=S.tasks.filter(t=>libAll||!t.spec);
- const shared=S.tasks.filter(t=>orgOf(t)==='branch'&&!t.spec);
- return `<h2>Assign tasks on the org tree</h2><p class="lede">Drag a task onto a squad's backlog to give it to that squad, or straight onto a person to make them the executing specialist. Drag it back to the task list to unassign. On a phone, or without a mouse: tap a task, then tap where it should go. Tap a selected task again to open its details.</p>
+ const lib=S.tasks.filter(t=>libAll||!t.specs.length);
+ const shared=S.tasks.filter(t=>orgOf(t)==='branch'&&!t.specs.length);
+ return `<h2>Assign tasks on the org tree</h2><p class="lede">Drag a task onto a squad's backlog to give it to that squad, or onto a person to add them as a specialist. A task can have several people: drag it from the list onto each of them, or hold Ctrl / ⌘ while dragging from one person to another to copy instead of move. × on a chip removes just that person. On a phone, or without a mouse: tap a task, then tap where it should go. Tap a selected task again to open its details, where you can also add or remove people.</p>
  <div class="assign">
-  <aside class="panel lib" data-drop="pool"><h3>${libAll?'All tasks':'Tasks without a specialist'} <span class="tag">${lib.length}</span></h3><label class="sm" style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="liball" ${libAll?'checked':''} style="width:auto"> Show assigned tasks too</label>${picked?`<p class="note">Selected: <b>${h(S.tasks.find(t=>t.id===picked)?.name)}</b>. Tap a squad backlog or a person. <button class="lnk" data-a="unpick">cancel</button></p>`:''}
+  <aside class="panel lib" data-drop="pool"><h3>${libAll?'All tasks':'Tasks without a specialist'} <span class="tag">${lib.length}</span></h3><label class="sm" style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="liball" ${libAll?'checked':''} style="width:auto"> Show assigned tasks too</label>${picked?`<p class="note">Selected: <b>${h(S.tasks.find(t=>t.id===picked)?.name)}</b>${pickedSrc?' (from '+h(pickedSrc)+' — it will move)':' — it will be added'}. Tap a squad backlog or a person. <button class="lnk" data-a="unpick">cancel</button></p>`:''}
    ${S.bsq.map(b=>{const ts=lib.filter(t=>t.bs===b.id);return ts.length?`<div class="sm" style="margin-top:10px"><b>${h(b.name)}</b></div><div class="chips">${chips(ts,'')}</div>`:'';}).join('')||'<p class="sm mut">Every task has a specialist.</p>'}
    <button class="btn sm" data-a="add" style="margin-top:12px">+ New task</button></aside>
   <div class="panel tree">
@@ -381,24 +383,26 @@ function vOrg(){const o=S.org;
  </div>
  <div id="leadedit"></div>
  <details class="panel"><summary>Business squad ↔ org squad mapping</summary><p class="sm mut">Dragging a task to a squad sets this automatically. Change it here to move a whole business squad.</p><div class="kgrid">${S.bsq.map((b,i)=>`<label class="f">${h(b.name)}<select data-b="B.${i}.org">${opt(b.org,[['branch','Team operations · '+o.branch.n],['head','Team head · '+o.head.n],...o.squads.map(q=>[q.id,q.name])])}</select></label>`).join('')}</div></details>`;}
-function assign(id,dst){const t=S.tasks.find(x=>x.id===id);if(!t||!dst)return;const [k,q,i]=dst.split(':');
- if(k==='pool')t.spec='';
- else if(k==='ops'){t.bs=ensureBs('branch').id;t.spec='';}
- else if(k==='p')t.spec=S.org[q].n;
- else{const Q=orgSq(q);if(!Q)return;if(k==='sq'){t.bs=ensureBs(q).id;t.spec='';}else{const p=+i<0?Q.lead:Q.mem[+i];if(!p)return;const og=orgOf(t);if(og!=='branch'&&og!=='head')t.bs=ensureBs(q).id;t.spec=p.n;}}
- picked=null;persist();render();}
+function assign(id,dst,src,copy){const t=S.tasks.find(x=>x.id===id);if(!t||!dst)return;const [k,q,i]=dst.split(':');
+ const drop=n=>{t.specs=t.specs.filter(x=>x!==n);},add=n=>{if(n&&!t.specs.includes(n))t.specs.push(n);};
+ if(k==='pool'){if(src)drop(src);else t.specs=[];}
+ else if(k==='ops'){t.bs=ensureBs('branch').id;if(src&&!copy)drop(src);}
+ else{let name;if(k==='p')name=S.org[q].n;else{const Q=orgSq(q);if(!Q)return;if(k==='sq'){t.bs=ensureBs(q).id;if(src&&!copy)drop(src);picked=null;persist();render();return;}const p=+i<0?Q.lead:Q.mem[+i];if(!p)return;name=p.n;const og=orgOf(t);if(og!=='branch'&&og!=='head')t.bs=ensureBs(q).id;}
+  if(src&&src!==name&&!copy)drop(src);add(name);}
+ picked=null;pickedSrc='';persist();render();}
 let drag=null,noClick=false;
-document.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-drag]');if(!c||e.button>0)return;drag={id:c.dataset.drag,x:e.clientX,y:e.clientY,el:c,on:false};});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.cx'))return;const c=e.target.closest('[data-drag]');if(!c||e.button>0)return;drag={id:c.dataset.drag,src:c.dataset.who||'',x:e.clientX,y:e.clientY,el:c,on:false};});
 document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.on=true;drag.g=drag.el.cloneNode(true);drag.g.classList.add('ghost');document.body.appendChild(drag.g);document.body.classList.add('dragging');drag.el.classList.add('moving');}
  e.preventDefault();drag.g.style.left=e.clientX+10+'px';drag.g.style.top=e.clientY+10+'px';
  if(e.clientY>innerHeight-70)scrollBy(0,18);else if(e.clientY<70)scrollBy(0,-18);
  const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));t?.classList.add('over');});
 function endDrag(e){if(!drag)return;const d=drag;drag=null;if(!d.on)return;d.g.remove();d.el.classList.remove('moving');document.body.classList.remove('dragging');document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));noClick=true;setTimeout(()=>noClick=false,50);
- if(e.type==='pointerup'){const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');if(t)assign(d.id,t.dataset.drop);}}
+ if(e.type==='pointerup'){const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');if(t)assign(d.id,t.dataset.drop,d.src,e.ctrlKey||e.metaKey||e.altKey);}}
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('click',e=>{if(noClick){e.stopImmediatePropagation();e.preventDefault();return;}
- const c=e.target.closest('[data-drag]');if(c){e.stopImmediatePropagation();if(picked===c.dataset.drag){picked=null;render();drawer(c.dataset.drag);}else{picked=c.dataset.drag;render();}return;}
- if(picked&&!e.target.closest('button,input,select,a')){const d=e.target.closest('[data-drop]');if(d){e.stopImmediatePropagation();assign(picked,d.dataset.drop);}}},true);
+ const x=e.target.closest('.cx');if(x){e.stopImmediatePropagation();const t=S.tasks.find(t=>t.id===x.dataset.id);if(t){t.specs=t.specs.filter(n=>n!==x.dataset.n);persist();render();}return;}
+ const c=e.target.closest('[data-drag]');if(c){e.stopImmediatePropagation();const w=c.dataset.who||'';if(picked===c.dataset.drag&&pickedSrc===w){picked=null;pickedSrc='';render();drawer(c.dataset.drag);}else{picked=c.dataset.drag;pickedSrc=w;render();}return;}
+ if(picked&&!e.target.closest('button,input,select,a')){const d=e.target.closest('[data-drop]');if(d){e.stopImmediatePropagation();assign(picked,d.dataset.drop,pickedSrc,false);}}},true);
 document.addEventListener('keydown',e=>{const c=e.target.closest?.('[data-drag]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click();}});
 
 /* Settings */
@@ -420,8 +424,9 @@ function ref(p){const a=p.split('.'),r=a.shift();let o;
  if(r==='T')o=S.tasks.find(t=>t.id===a.shift());else if(r==='K')o=S.kpis[a.shift()];else if(r==='C')o=S.calc;else if(r==='W')o=S.weights;else if(r==='B')o=S.bsq[+a.shift()];
  while(o&&a.length>1)o=o[a.shift()];return [o,a[0]];}
 document.addEventListener('change',e=>{const x=e.target;
- if(x.dataset.b){const [o,k]=ref(x.dataset.b);if(!o)return;let v=x.value;if(x.dataset.n)v=num(v);o[k]=v;if(k==='bs'&&o.spec&&!peopleOf(o.bs).some(p=>p.n===o.spec))o.spec='';persist();render();return;}
+ if(x.dataset.b){const [o,k]=ref(x.dataset.b);if(!o)return;let v=x.value;if(x.dataset.n)v=num(v);o[k]=v;persist();render();return;}
  if(x.dataset.cat&&openTask){const t=S.tasks.find(t=>t.id===openTask);t.cats=x.checked?[...t.cats,x.dataset.cat]:t.cats.filter(c=>c!==x.dataset.cat);persist();render();return;}
+ if(x.id==='addspec'&&openTask&&x.value){const t=S.tasks.find(t=>t.id===openTask);if(!t.specs.includes(x.value))t.specs.push(x.value);persist();render();return;}
  if(x.id==='liball'){libAll=x.checked;render();return;}
  if(x.id==='fsq'){filt.sq=x.value;render();}if(x.id==='fst'){filt.st=x.value;render();}});
 document.addEventListener('input',e=>{const x=e.target;if(x.type==='range'&&x.dataset.b){x.nextElementSibling.textContent=x.value+'%';}
@@ -429,22 +434,23 @@ document.addEventListener('input',e=>{const x=e.target;if(x.type==='range'&&x.da
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===$('drawer'))closeD();return;}const a=b.dataset.a;
  if(a==='open'){e.preventDefault();drawer(b.dataset.id);return;}
  if(a==='close'){closeD();return;}
- if(a==='unpick'){picked=null;render();return;}
- if(a==='add'){const id='t'+(++S.seq);S.tasks.push({id,bs:filt.sq||S.bsq[0].id,name:'New task',k1:'',k2:'',obj:'',cats:[],desc:'',spec:'',freq:'Monthly',src:'',status:'Not started',impl:'',attr:'',ctrl:'',factors:'',cost:null,benefit:null,score:{R:1,X:1,E:1,O:1,S:3}});persist();render();drawer(id);return;}
+ if(a==='rmspec'){const t=S.tasks.find(t=>t.id===openTask);t.specs=t.specs.filter(n=>n!==b.dataset.n);persist();render();return;}
+ if(a==='unpick'){picked=null;pickedSrc='';render();return;}
+ if(a==='add'){const id='t'+(++S.seq);S.tasks.push({id,bs:filt.sq||S.bsq[0].id,name:'New task',k1:'',k2:'',obj:'',cats:[],desc:'',specs:[],freq:'Monthly',src:'',status:'Not started',impl:'',attr:'',ctrl:'',factors:'',cost:null,benefit:null,score:{R:1,X:1,E:1,O:1,S:3}});persist();render();drawer(id);return;}
  if(a==='del'){if(b.dataset.armed){S.tasks=S.tasks.filter(t=>t.id!==openTask);closeD();persist();render();}else{b.dataset.armed=1;b.textContent='Click again to delete';}return;}
  if(a==='useprot'){const t=S.tasks.find(t=>t.id===openTask),rt=retention(),k=tk(t).find(k=>['renewal','retention','churn','tutorRenewal','renewalImp'].includes(k));t.benefit=Math.round(rt.prot*share(t,k));persist();render();return;}
  if(a==='log'){const id=b.dataset.id,v=num($('lv-'+id).value);let d=$('ld-'+id).value;if(v==null)return;if(!d){const n=new Date();d=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}const k=S.kpis[id];k.hist=k.hist.filter(x=>x.d!==d);k.hist.push({d,v});const last=k.hist.slice().sort((x,y)=>x.d<y.d?-1:1).pop();k.actual=last.v;persist();render();return;}
  if(a==='unlog'){const k=S.kpis[b.dataset.id];k.hist=k.hist.filter(x=>x.d!==b.dataset.d);persist();render();return;}
  if(a==='addkpi'){const n=$('nk-name').value.trim();if(!n)return;const id='k'+(++S.seq);S.kpis[id]={name:n,unit:$('nk-unit').value,dir:+$('nk-dir').value,area:$('nk-area').value,base:null,baseDate:'',target:null,actual:null,freq:'Monthly',src:'',hist:[]};persist();render();return;}
  if(a==='addmem'){const q=orgSq(b.dataset.q),n=$('nm-'+q.id).value.trim();if(!n)return;q.mem.push(P(n,$('ni-'+q.id).value.trim()));persist();render();return;}
- if(a==='rmmem'){const q=orgSq(b.dataset.q),m=q.mem[+b.dataset.i];if(b.dataset.armed){q.mem.splice(+b.dataset.i,1);S.tasks.forEach(t=>{if(t.spec===m.n)t.spec='';});persist();render();}else{b.dataset.armed=1;b.textContent='confirm';}return;}
+ if(a==='rmmem'){const q=orgSq(b.dataset.q),m=q.mem[+b.dataset.i];if(b.dataset.armed){q.mem.splice(+b.dataset.i,1);S.tasks.forEach(t=>{t.specs=t.specs.filter(n=>n!==m.n);});persist();render();}else{b.dataset.armed=1;b.textContent='confirm';}return;}
  if(a==='editlead'){const q=orgSq(b.dataset.q);$('leadedit').innerHTML=`<section class="panel"><h3>Lead of ${h(q.name)}</h3><div class="filters"><input id="ln" value="${h(q.lead.n)}" aria-label="Lead name"><input id="li" value="${h(q.lead.id)}" aria-label="Lead ID"><button class="btn solid" data-a="savelead" data-q="${q.id}">Save lead</button></div></section>`;$('ln').focus();return;}
  if(a==='savelead'){const q=orgSq(b.dataset.q);q.lead=P($('ln').value.trim()||q.lead.n,$('li').value.trim());persist();render();return;}
  if(a==='resetw'){S.weights={R:30,X:25,E:20,O:15,S:10};persist();render();return;}
  if(a==='resetall'){S=seed();persist();render();return;}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openTask)closeD();});
-$('discard').onclick=()=>{S=base();try{localStorage.removeItem(KEY);}catch(e){}closeD();render();};
+$('discard').onclick=()=>{S=base();picked=null;try{localStorage.removeItem(KEY);}catch(e){}closeD();render();};
 $('publish').onclick=async()=>{if(!ART||saving)return;saving=true;msg='';status();
  const st=JSON.stringify({...S,savedAt:new Date().toISOString()}).replace(/</g,'\\u003c');
  const body=BODY0.replace(/(<script type="application\/json" id="saved-state" data-own="">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+st+b);
