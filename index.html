@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" data-own>
+<meta name="viewport" content="width=device-width, initial-scale=1" data-own>
+<title data-own>Education Team · Business Impact</title>
+<meta name="claude:search" content="An editable management dashboard that links every education team task to the business KPI it should move. People edit tasks, assign specialists, set baselines, targets and actuals, adjust score weights and see impact by squad, ROI and attribution evidence. Blue and orange school-brand styling with tabs for overview, tasks, KPIs, business impact and an org tree. Also known as a task-to-KPI impact tracker or OKR scorecard." data-own>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-own>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" data-own>
+<style data-own>
+:root{color-scheme:light dark;--bg:light-dark(#F7FAFF,#0D1430);--card:light-dark(#fff,#172045);--ink:light-dark(#1F2A55,#E9EEFF);--mut:light-dark(#597587,#9DB0C8);--line:light-dark(#E2EAF0,#2A3560);--soft:light-dark(#EEF5FF,#1D2A58);--blue:#056FEC;--deep:#043FAD;--or:#FF7F1C;--good:light-dark(#1B7F4C,#4CC98A);--bad:light-dark(#C5282D,#FF7A7E);--warn:light-dark(#8A5A00,#FFC75A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script data-own>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style data-own>
+.top{background:var(--blue);color:#fff;padding:14px clamp(16px,3vw,32px) 0}
+.top .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;max-width:1240px;margin:0 auto}
+.top h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:800;flex:1 1 300px}
+.top h1 small{display:block;font-size:14px;font-weight:600;opacity:.85;margin-top:4px}
+.save{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{font-size:13px;opacity:.9;max-width:260px}
+.pill{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #fff;background:transparent;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.pill.go{background:var(--or);border-color:var(--or);color:#1F2A55}
+.pill[disabled]{opacity:.45;cursor:default}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:12px auto 0}
+nav.tabs a{flex:none;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:10px 16px;border-radius:12px 12px 0 0;opacity:.85}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header class="top" data-own>
+ <div class="row">
+  <h1>Education Team · Business Impact<small>Every task tied to a business KPI · Team 2: Tutor Training &amp; Quality &amp; Hiring</small></h1>
+  <div class="save"><span class="status" id="status" role="status"></span><button class="pill" id="discard" hidden>Discard changes</button><button class="pill go" id="publish" disabled>Save for everyone</button></div>
+ </div>
+ <nav class="tabs" id="tabs"></nav>
+</header>
+<style data-own>
+main{max-width:1240px;margin:0 auto;padding:22px clamp(16px,3vw,32px) 60px}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:4px 0 6px;font-weight:800}
+h3{font-size:19px;margin:0 0 8px;font-weight:800}
+.lede{color:var(--mut);margin:0 0 18px;max-width:75ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.big{font-size:clamp(30px,5vw,46px);font-weight:800;line-height:1}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);margin:2px 4px 2px 0;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--mut))}
+.btn{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--blue);background:var(--card);color:var(--blue);font-weight:700;font-size:14px;cursor:pointer}
+.btn.solid{background:var(--blue);color:#fff}.btn.warn{border-color:var(--bad);color:var(--bad)}
+.btn.sm{min-height:32px;font-size:13px;padding:0 12px}
+.bars .b{display:grid;grid-template-columns:minmax(120px,240px) 1fr;gap:10px;align-items:center;margin:8px 0}
+.track{background:var(--soft);border-radius:8px;height:22px;position:relative;overflow:hidden}
+.fill{height:100%;border-radius:8px;background:var(--c,var(--blue));display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
+.fill.o{background:var(--or);color:#1F2A55}
+.good{color:var(--good)}.bad{color:var(--bad)}.warnc{color:var(--warn)}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--or);padding:4px 10px;margin:10px 0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.filters>*{width:auto;flex:1 1 180px}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.stat{background:var(--soft);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:20px;line-height:1.2}.stat span{font-size:12px;color:var(--mut)}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--mut)}
+label.f input,label.f select,label.f textarea{color:var(--ink);font-weight:400}
+.num{width:90px}
+td input,td select{min-width:80px}
+.tag{font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--soft);color:var(--mut)}
+details summary{cursor:pointer;font-weight:700}
+</style>
+<main id="main" data-own></main>
+<style data-own>
+.drawer{position:fixed;inset:0;background:rgba(10,15,40,.45);display:flex;justify-content:flex-end;z-index:30}
+.drawer[hidden]{display:none}
+.drawer>div{background:var(--bg);width:min(760px,100%);height:100%;overflow:auto;padding:20px clamp(16px,3vw,28px) 40px;box-shadow:-10px 0 30px rgba(0,0,0,.2)}
+.dh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.tree{display:flex;flex-direction:column;align-items:center;gap:0;overflow-x:auto;padding:10px 0}
+.node{background:var(--blue);color:#fff;border-radius:12px;padding:8px 16px;font-weight:800;text-align:center}
+.node.p{background:#7C5CD6}
+.stem{width:2px;height:18px;background:var(--line)}
+.lvl{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+.sq{width:270px;border:2px solid var(--c,var(--blue));border-radius:14px;background:var(--card);padding:10px}
+.sq h4{margin:0 0 6px;background:var(--c,var(--blue));color:#fff;border-radius:9px;padding:6px 10px;font-size:15px}
+.sq .who{font-size:14px;padding:5px 8px;border-radius:8px;background:var(--soft);margin:4px 0;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.sq .who button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:13px}
+.assign{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.lib{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;margin:0}
+@media(max-width:900px){.assign{grid-template-columns:minmax(0,1fr)}.lib{position:static;max-height:none}}
+.tree{margin:0}.branch{display:flex;flex-direction:column;align-items:center;flex-basis:100%}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.tchip{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:9px;background:var(--card);border:1.5px solid var(--c);font-size:13px;font-weight:700;line-height:1.25;cursor:grab;touch-action:none;user-select:none;max-width:100%}
+.tchip i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tchip small{font-size:11px;color:var(--mut);font-weight:800}
+.tchip.picked{outline:3px solid var(--or);outline-offset:1px}.tchip.moving{opacity:.35}
+.ghost{position:fixed;z-index:60;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+body.dragging{cursor:grabbing}body.dragging [data-drop]{outline:1.5px dashed #9CC3EA;outline-offset:2px}
+[data-drop].over{outline:2.5px solid var(--or)!important;background:color-mix(in srgb,var(--or) 10%,var(--card))}
+.backlog{border:1.5px dashed var(--line);border-radius:10px;padding:8px;min-height:56px}
+.backlog.wide{width:min(560px,100%);margin:8px 0;background:var(--card)}
+.sq .who{display:block}.who .wn{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.who.mini{width:min(360px,100%);margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--soft)}
+.lnk{border:0;background:none;color:var(--blue);cursor:pointer;font-size:12px;font-weight:700;padding:2px 4px}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:22px;line-height:1;min-width:44px;min-height:44px}
+</style>
+<div class="drawer" id="drawer" hidden data-own><div id="dbody" role="dialog" aria-modal="true" aria-label="Task details"></div></div>
+<script type="application/json" id="saved-state" data-own>null</script>
+<script data-own>
+{
+/* ---------- capture own markup for "Save for everyone" ---------- */
+const own=el=>[...el.children].filter(e=>e.hasAttribute('data-own')).map(e=>e.outerHTML).join('\n');
+const HEAD0=own(document.head),BODY0=own(document.body);
+
+const $=id=>document.getElementById(id);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const r1=v=>Math.round(v*10)/10;
+
+/* ---------- seed ---------- */
+const CATS=[["Student Retention","Increase student renewal and reduce churn"],["Revenue Protection","Protect existing student revenue"],["Revenue Growth","Support upgrades and additional enrollments"],["Student Engagement","Improve attendance, participation, and project submissions"],["Parent Satisfaction","Improve parent experience and satisfaction"],["Tutor Performance","Improve tutor effectiveness and productivity"],["Operational Efficiency","Reduce manual work, delays, and operational costs"],["Educational Quality","Improve student learning outcomes"],["Tutor Utilization","Optimize available tutor capacity"],["Risk Prevention","Identify and resolve problems before they affect retention"]];
+const FIN=["Student Retention","Revenue Protection","Revenue Growth","Operational Efficiency","Tutor Utilization"];
+const DIMS=[["R","Retention / Revenue impact"],["X","Student / Parent experience"],["E","Educational quality"],["O","Operational efficiency"],["S","Strategic importance"]];
+const AREAS={ret:"Student Retention",par:"Parent Satisfaction",tut:"Tutor Quality",eng:"Student Engagement & Learning",ops:"Operational Efficiency",utl:"Tutor Utilization"};
+const KSEED=[["renewal","Student Renewal Rate","%",1,"ret"],["retention","Student Retention Rate","%",1,"ret"],["churn","Student Churn Rate","%",-1,"ret"],["tutorRenewal","Tutor-level Student Renewal Rate","%",1,"ret"],["renewalImp","Renewal Rate Improvement","pts",1,"ret"],["atRisk","At-Risk Student Detection Rate","%",1,"ret"],["psat","Parent Satisfaction Score","score",1,"par"],["tqs","Tutor Quality Score","score",1,"tut"],["tutorPerf","Tutor Performance Improvement","pts",1,"tut"],["compliance","Tutor Compliance Rate","%",1,"tut"],["readiness","Tutor Readiness Rate","%",1,"tut"],["firstSession","First Session Quality Score","score",1,"tut"],["sessionQ","Session Quality Score","score",1,"tut"],["gradeAcc","Grading Accuracy Rate","%",1,"tut"],["assessAcc","Assessment Accuracy","%",1,"tut"],["qualComp","Quality Compliance Rate","%",1,"tut"],["engage","Student Engagement Rate","%",1,"eng"],["attend","Student Attendance Rate","%",1,"eng"],["submit","Project Submission Rate","%",1,"eng"],["projects","Average Projects per Student","count",1,"eng"],["quiz","Quiz Participation Rate","%",1,"eng"],["recap","Recap Video Watching Rate","%",1,"eng"],["perf","Student Performance Score","score",1,"eng"],["perfImp","Student Performance Improvement","pts",1,"eng"],["studySys","Study System Adoption Rate","%",1,"eng"],["csSla","CS Tickets Resolved within SLA","%",1,"ops"],["csTime","Average CS Ticket Resolution Time","hrs",-1,"ops"],["issueTime","Issue Resolution Time (escalations)","hrs",-1,"ops"],["gradeSla","Project Grading SLA (turnaround)","hrs",-1,"ops"],["onTimeGrade","On-time Grading Rate","%",1,"ops"],["gradeDone","Grading Completion Rate","%",1,"ops"],["taskDone","Task Completion within Deadline","%",1,"ops"],["squadKpi","Squad KPI Achievement","%",1,"ops"],["hoursSaved","Hours Saved through Automation","hrs",1,"ops"],["repeatEsc","Repeated Escalations","count",-1,"ops"],["util","Tutor Utilization Rate","%",1,"utl"]];
+const P=(n,id)=>({n,id:id||''});
+/* snapshot of Team 2 from the Education Restructure board (saved 20 Dec 2026) */
+const ORG={team:"Tutor Training & Quality & Hiring",head:P("Hebatullah Mohamed Elsamalouty","E-1070"),branch:P("Maha Rabih","E-1064"),squads:[
+ {id:"hiring",name:"Hiring Squad",under:"head",lead:P("Mostafa Abdullah","E-1067"),mem:[P("Marah Mahmoud Gaber Noufal","T-2074"),P("Malak Adel Ramses Ghobrial","E-1206")]},
+ {id:"b2b",name:"B2B Squad",under:"head",lead:P("Ahmed Hatem Mohamed","E-1325"),mem:[P("Dai Yaseen Mohamed Dawey","T-4545")]},
+ {id:"s1",name:"Squad 1 (Training, Quality)",under:"branch",lead:P("Nermeen Alhabubti","E-1072"),mem:[P("Ghada Mohamed","E-1066"),P("Ahmed Mohamed Aboamra Ali","T-4613"),P("Qamar Gamal Mohamed Elbadawy","E-1005"),P("Maha Mohamed Hassan Ghaly","E-1061"),P("Nancy Mahmoud Saad","E-1006")]},
+ {id:"s2",name:"Squad 2 (Training, Quality)",under:"branch",lead:P("Nouran Hamza","T-1042"),mem:[P("Kareem Abdelwahab","T-1263"),P("Aya Ahmed Mohamed ElZoghby","T-4514"),P("Yomna Tarek","T-1267")]},
+ {id:"s3",name:"Squad 3 (Training, Quality)",under:"branch",lead:P("Asmaa Mohamed","E-1071"),mem:[P("Josephine Maged","E-1058"),P("Aya Hosny","E-1055"),P("Amani Saad Abdelrazik Abo Motta","E-1056"),P("Mina Isaac Fawzy","E-1057")]},
+ {id:"s4",name:"Squad 4 (Training, Quality and Hiring)",under:"branch",lead:P("Tasneem Dawod","E-1054"),mem:[P("Rana Ahmed Farag Moussa","E-1208")]},
+ {id:"s5",name:"Squad 5 (Let's see)",under:"branch",lead:P("Karem Assem Abbas",""),mem:[]}
+]};
+const BSQ=[{id:"fb",name:"Student Feedback & Recognition",org:"s1",c:"#056FEC"},{id:"as",name:"Assessment System",org:"s2",c:"#FF7F1C"},{id:"qm",name:"Quality Metrics & Personalized Comments",org:"s3",c:"#7C5CD6"},{id:"tt",name:"Full Journey Tutor Training",org:"s4",c:"#1B9E77"},{id:"ops",name:"Shared Team Operations",org:"branch",c:"#597587"}];
+const TSEED=[
+["fb","Identify top students","engage","","Higher engagement",["Student Engagement","Student Retention"],"Select top-performing students each cycle from attendance, projects and grades."],
+["fb","Design feedback system","psat","","Improved parent experience",["Parent Satisfaction","Educational Quality"],"Design the structure, cadence and templates for student feedback shared with parents."],
+["fb","Deliver personalized feedback","submit","","Increased participation",["Student Engagement","Parent Satisfaction"],"Send personalized feedback to students and parents on progress and projects."],
+["fb","Recognize top students","retention","","Stronger student loyalty",["Student Retention","Student Engagement"],"Run recognition (certificates, shout-outs, leaderboards) for top students."],
+["fb","Monitor feedback effectiveness","renewal","","Improved retention",["Student Retention","Revenue Protection"],"Compare renewal of students who got feedback against those who did not."],
+["as","Consultant assessment session","assessAcc","","More reliable evaluation",["Educational Quality"],"Session with an assessment consultant to review the current evaluation approach."],
+["as","Define assessment criteria","gradeAcc","","Consistent evaluation",["Educational Quality","Tutor Performance"],"Write clear criteria and rubrics for each course level."],
+["as","Standardize project grading","gradeSla","","Faster, more reliable delivery",["Operational Efficiency","Parent Satisfaction"],"One grading process and turnaround standard for all student projects."],
+["as","Align exams and quizzes","perf","","Better learning outcomes",["Educational Quality"],"Align exams and quizzes with the curriculum objectives and criteria."],
+["as","Develop tutor grading guidelines","compliance","","Reduced quality inconsistency",["Tutor Performance","Educational Quality"],"Guidelines and examples so tutors grade the same way."],
+["as","Monitor grading completion","onTimeGrade","","Better parent/student experience",["Operational Efficiency","Parent Satisfaction"],"Track grading completion against the SLA and follow up late grading."],
+["qm","Define quality metrics","qualComp","","Early quality detection",["Educational Quality","Risk Prevention"],"Define the quality metrics and thresholds used to review sessions and tutors."],
+["qm","Build performance tracking","atRisk","","Earlier intervention",["Risk Prevention","Student Retention"],"Build tracking of student performance signals to spot problems early."],
+["qm","Generate customized comments","psat","","More personalized communication",["Parent Satisfaction"],"Produce customized progress comments for each student."],
+["qm","Identify at-risk students","churn","","Reduced student loss",["Risk Prevention","Student Retention","Revenue Protection"],"Flag students likely to churn from attendance, performance and engagement."],
+["qm","Analyze student progress","perfImp","","Better learning outcomes",["Educational Quality"],"Analyze progress across levels to find learning gaps."],
+["qm","Recommend interventions","renewal","","Improved retention",["Student Retention","Revenue Protection"],"Recommend and follow up actions for at-risk students."],
+["tt","Develop onboarding training","readiness","","Faster tutor readiness",["Tutor Performance","Operational Efficiency"],"Onboarding program that gets new tutors ready to teach."],
+["tt","First-session training","firstSession","","Better first impression",["Tutor Performance","Student Retention"],"Training focused on running an excellent first session."],
+["tt","Engagement training","attend","","Improved engagement",["Student Engagement","Tutor Performance"],"Techniques to keep students engaged and attending."],
+["tt","Classroom management training","sessionQ","","Fewer classroom issues",["Tutor Performance","Educational Quality"],"Classroom management for 1:1 and group sessions."],
+["tt","Assessment training","gradeAcc","","Better evaluation",["Tutor Performance","Educational Quality"],"Train tutors on the assessment criteria and grading guidelines."],
+["tt","Parent communication training","psat","","Better parent relationships",["Parent Satisfaction","Tutor Performance"],"How to communicate progress and issues with parents."],
+["tt","Retention training","renewal","","Reduced churn",["Student Retention","Revenue Protection"],"Tutor behaviours that drive renewal."],
+["tt","Monthly tutor training","tqs","","Continuous performance improvement",["Tutor Performance"],"Monthly training built on observed quality gaps."],
+["ops","Tutors Meetings","tutorPerf","","Improve tutor effectiveness",["Tutor Performance"],"Regular meetings with tutors to review performance and plans."],
+["ops","Monthly Squad Training","squadKpi","","Higher squad productivity",["Operational Efficiency"],"Monthly training for squad members."],
+["ops","Quality Follow-up","qualComp","","Early quality detection",["Educational Quality","Risk Prevention"],"Follow up quality reports and flags with tutors."],
+["ops","CS Tickets","csSla","psat","Faster resolution, happier parents",["Operational Efficiency","Parent Satisfaction"],"Validate and resolve CS tickets with tutors."],
+["ops","Stand-up Meetings","taskDone","","Tasks delivered on time",["Operational Efficiency"],"Short team stand-ups to unblock work."],
+["ops","Escalation","issueTime","churn","Faster issue resolution, churn prevention",["Risk Prevention","Student Retention"],"Handle escalated student and parent issues."],
+["ops","Study System","studySys","","Higher study system adoption",["Student Engagement","Educational Quality"],"Roll out and follow up use of the study system."],
+["ops","Renewal Rate per Tutor","tutorRenewal","","Tutor-level retention",["Student Retention","Tutor Performance","Revenue Protection"],"Track renewal per tutor and support low performers."],
+["ops","Parent Survey","psat","","Measure parent satisfaction",["Parent Satisfaction"],"Run and analyze the parent survey."],
+["ops","Student Project Grading","gradeDone","","All projects graded",["Operational Efficiency","Student Engagement"],"Grade student projects within the SLA."],
+["ops","Number of Projects","projects","","More projects per student",["Student Engagement"],"Encourage project submissions per student."],
+["ops","Renewal Improvement Plans","renewalImp","","Renewal rate improvement",["Student Retention","Revenue Protection"],"Improvement plans for tutors and courses with low renewal."],
+["ops","Tutor Utilization","util","","Optimize tutor capacity",["Tutor Utilization","Operational Efficiency"],"Match available tutor hours to demand."]];
+function suggest(cats){const m=(c,v)=>cats.includes(c)?v:0;const mx=(...a)=>Math.max(1,...a);
+ return{R:mx(m("Student Retention",5),m("Revenue Protection",5),m("Revenue Growth",5),m("Risk Prevention",4),m("Parent Satisfaction",2)),X:mx(m("Parent Satisfaction",5),m("Student Engagement",5),m("Student Retention",3)),E:mx(m("Educational Quality",5),m("Tutor Performance",4),m("Student Engagement",3)),O:mx(m("Operational Efficiency",5),m("Tutor Utilization",5)),S:3};}
+function seed(){
+ const kpis={};KSEED.forEach(([id,name,unit,dir,area])=>kpis[id]={name,unit,dir,area,base:null,baseDate:'',target:null,actual:null,freq:'Monthly',src:'',hist:[]});
+ const tasks=TSEED.map((t,i)=>({id:'t'+(i+1),bs:t[0],name:t[1],k1:t[2],k2:t[3],obj:t[4],cats:t[5],desc:t[6],spec:'',freq:'Monthly',src:'',status:'Not started',impl:'',attr:'',ctrl:'',factors:'',cost:null,benefit:null,score:suggest(t[5])}));
+ return{v:1,weights:{R:30,X:25,E:20,O:15,S:10},org:JSON.parse(JSON.stringify(ORG)),bsq:JSON.parse(JSON.stringify(BSQ)),tasks,kpis,calc:{currency:'EGP'},seq:TSEED.length};
+}
+
+/* ---------- state ---------- */
+let SAVED=null;try{SAVED=JSON.parse($('saved-state').textContent);}catch(e){}
+const STAMP=SAVED?.savedAt||'seed';
+const KEY='ischool-impact-v1';
+const base=()=>{const b=JSON.parse(JSON.stringify(SAVED||seed()));delete b.savedAt;return b;};
+const BASEJ=JSON.stringify(base());
+let S;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');S=o&&o.base===STAMP?o.data:base();}catch(e){S=base();}
+const dirty=()=>JSON.stringify(S)!==BASEJ;
+let ART=null,saving=false,msg='';
+function persist(){try{dirty()?localStorage.setItem(KEY,JSON.stringify({base:STAMP,data:S})):localStorage.removeItem(KEY);}catch(e){}status();}
+function status(){const d=dirty();$('status').textContent=msg||(saving?'Saving…':d?(ART?'Unsaved changes':'Unsaved changes (kept in this browser)'):SAVED?'Saved for everyone · '+new Date(SAVED.savedAt).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Starting layout');$('publish').disabled=!d||saving||!ART;$('discard').hidden=!d||saving;}
+
+/* ---------- org helpers ---------- */
+const orgSq=id=>S.org.squads.find(q=>q.id===id);
+const bsq=id=>S.bsq.find(b=>b.id===id)||{name:'—',c:'#999'};
+function leadOf(bsId){const b=bsq(bsId);if(b.org==='branch')return S.org.branch;if(b.org==='head')return S.org.head;return orgSq(b.org)?.lead||P('—');}
+function peopleOf(bsId){const b=bsq(bsId);if(b.org==='branch'||b.org==='head')return allPeople();const q=orgSq(b.org);return q?[q.lead,...q.mem]:[];}
+function allPeople(){const out=[S.org.head,S.org.branch];S.org.squads.forEach(q=>out.push(q.lead,...q.mem));return out.filter(p=>p.n);}
+const pn=p=>p.n+(p.id?' · '+p.id:'');
+
+/* ---------- calculations ---------- */
+const C=()=>S.calc;
+function calcActual(id){const c=C();
+ if(id==='renewal'&&num(c.eligible)>0&&num(c.renewed)!=null)return c.renewed/c.eligible*100;
+ if(id==='psat'&&num(c.responses)>0&&num(c.surveyTotal)!=null)return c.surveyTotal/c.responses;
+ if(id==='util'&&num(c.availHrs)>0&&num(c.teachHrs)!=null)return c.teachHrs/c.availHrs*100;
+ return null;}
+const kA=id=>{const k=S.kpis[id];if(!k)return null;const c=calcActual(id);return c!=null?c:k.actual;};
+function ach(id){const k=S.kpis[id];if(!k)return null;const b=k.base,t=k.target,a=kA(id);if(b==null||t==null||a==null||t===b)return null;return (a-b)/(t-b)*100;}
+const diff=id=>{const k=S.kpis[id];const a=kA(id);return k&&k.base!=null&&a!=null?a-k.base:null;};
+const W=()=>{const w=S.weights;const s=DIMS.reduce((a,[d])=>a+(+w[d]||0),0)||1;return d=>(+w[d]||0)/s;};
+function score(t){const w=W();return Math.round(DIMS.reduce((a,[d])=>a+w(d)*((+t.score[d]||0)/5)*100,0));}
+const tk=t=>[t.k1,t.k2].filter(k=>k&&S.kpis[k]);
+const tasksOn=id=>S.tasks.filter(t=>tk(t).includes(id));
+function share(t,id){const ts=tasksOn(id);const tot=ts.reduce((a,x)=>a+score(x),0);return tot?score(t)/tot:0;}
+function taskContrib(t){let s=0,n=0;tk(t).forEach(id=>{const a=ach(id);if(a!=null){s+=share(t,id)*a;n++;}});return n?s:null;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function squadStats(bsId){const ts=S.tasks.filter(t=>t.bs===bsId);let pts=0,meas=new Set();
+ Object.keys(S.kpis).forEach(id=>{const a=ach(id);if(a==null)return;const on=tasksOn(id);const tot=on.reduce((x,t)=>x+score(t),0);if(!tot)return;const mine=on.filter(t=>t.bs===bsId).reduce((x,t)=>x+score(t),0);if(mine){pts+=clamp(a,-100,200)/100*mine/tot;meas.add(id);}});
+ return{n:ts.length,exp:ts.length?Math.round(ts.reduce((a,t)=>a+score(t),0)/ts.length):0,expSum:ts.reduce((a,t)=>a+score(t),0),pts,meas:meas.size,done:ts.filter(t=>t.status==='Done').length};}
+function retention(){const c=C(),k=S.kpis.renewal;const el=num(c.eligible),rn=num(c.renewed),br=k.base;
+ const expected=el!=null&&br!=null?el*br/100:null;const retained=rn!=null&&expected!=null?rn-expected:null;
+ const prot=retained!=null&&num(c.revPerStudent)!=null&&num(c.months)!=null?Math.max(0,retained)*c.revPerStudent*c.months:null;return{expected,retained,prot};}
+function growth(){const c=C();const a=num(c.upgrades),b=num(c.upgradeRev),e=num(c.enroll),f=num(c.enrollRev);if((a==null||b==null)&&(e==null||f==null))return null;return (a!=null&&b!=null?a*b:0)+(e!=null&&f!=null?e*f:0);}
+function roi(t){if(num(t.cost)==null||num(t.benefit)==null||!t.cost)return null;return (t.benefit-t.cost)/t.cost*100;}
+const isFin=t=>t.cats.some(c=>FIN.includes(c));
+function warnings(t){const w=[];tk(t).forEach(id=>{const k=S.kpis[id];if(kA(id)!=null&&k.base==null)w.push('No baseline for '+k.name);if(t.impl&&k.baseDate&&k.baseDate>t.impl)w.push('Baseline for '+k.name+' is dated after implementation');});if(tk(t).some(id=>ach(id)!=null)){if(!t.impl)w.push('No implementation date');if(!t.attr)w.push('Result not labelled Directly Measured / Associated / Estimated');}return w;}
+
+/* ---------- formatting ---------- */
+function f(v,u){if(v==null||isNaN(v))return '—';const n=r1(v).toLocaleString();return u==='%'?n+'%':u==='pts'?n+' pts':u==='hrs'?n+' h':n;}
+const fd=(v,u)=>v==null?'—':(v>0?'+':'')+f(v,u==='%'?'pts':u);
+const money=v=>v==null?'—':Math.round(v).toLocaleString()+' '+h(C().currency||'');
+function achHtml(a,dir){if(a==null)return '<span class="mut">—</span>';const c=a>=100?'good':a>=50?'warnc':a<0?'bad':'';return `<b class="${c}">${Math.round(a)}%</b>`;}
+function spark(hist,dir){const v=(hist||[]).slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>x.v).filter(x=>x!=null);if(v.length<2)return '<span class="mut sm">'+(v.length?'1 reading':'no readings')+'</span>';const mn=Math.min(...v),mx=Math.max(...v),W=90,H=24;const pts=v.map((x,i)=>`${(i/(v.length-1)*W).toFixed(1)},${(H-2-(mx===mn?.5:(x-mn)/(mx-mn))*(H-4)).toFixed(1)}`).join(' ');const up=(v[v.length-1]-v[0])*dir>=0;return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="trend"><polyline points="${pts}" fill="none" stroke="${up?'var(--good)':'var(--bad)'}" stroke-width="2"/></svg>`;}
+const sqChip=id=>{const b=bsq(id);return `<span class="chip" style="--c:${b.c}"><i></i>${h(b.name)}</span>`;};
+const opt=(v,arr,ph)=>(ph!=null?`<option value="">${h(ph)}</option>`:'')+arr.map(a=>{const [val,lab]=Array.isArray(a)?a:[a,a];return `<option value="${h(val)}"${String(v)===String(val)?' selected':''}>${h(lab)}</option>`;}).join('');
+const inp=(path,v,type='number',cls='',extra='')=>`<input data-b="${path}" type="${type}" value="${h(v??'')}" class="${cls}" ${type==='number'?'step="any" data-n="1"':''} ${extra}>`;
+const STATUS=['Not started','In progress','Ongoing','Blocked','Done'],FREQ=['Weekly','Monthly','Per cycle','Quarterly','Per survey'],ATTR=['Directly Measured','Associated','Estimated'],CTRL=['Historical baseline','Control group','None yet'];
+const kOpts=v=>opt(v,Object.entries(S.kpis).map(([id,k])=>[id,k.name]),'— none —');
+
+/* ---------- tabs ---------- */
+const TABS=[['org','Assign on tree'],['overview','Overview'],['tasks','Tasks'],['impact','Business Impact'],['kpis','KPIs & measurements'],['settings','Weights & inputs']];
+let tab=TABS.some(t=>t[0]===location.hash.slice(1))?location.hash.slice(1):'org';
+let filt={sq:'',st:'',q:''};
+function nav(){$('tabs').innerHTML=TABS.map(([id,l])=>`<a href="#${id}"${id===tab?' aria-current="page"':''}>${l}</a>`).join('');}
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)){tab=t;render();}});
+
+function render(){nav();$('main').innerHTML=({overview:vOverview,tasks:vTasks,impact:vImpact,kpis:vKpis,org:vOrg,settings:vSettings})[tab]();if(openTask)drawer(openTask);status();}
+
+/* Overview: the five management questions */
+function vOverview(){
+ const st=S.bsq.map(b=>({b,...squadStats(b.id)}));const maxE=Math.max(1,...st.map(s=>s.exp));const maxP=Math.max(.01,...st.map(s=>Math.abs(s.pts)));
+ const measured=Object.keys(S.kpis).filter(id=>ach(id)!=null).length,used=new Set(S.tasks.flatMap(tk)).size;
+ const unassigned=S.tasks.filter(t=>!t.spec).length;
+ const top=[...st].sort((a,b)=>b.pts-a.pts||b.expSum-a.expSum)[0];
+ const ppl={};S.tasks.forEach(t=>{if(t.spec)(ppl[t.spec]=ppl[t.spec]||[]).push(t);});
+ return `<h2>${measured?h(top.b.name)+' is contributing most so far':'Which squad contributes most? Nothing is measured yet'}</h2>
+ <p class="lede">${S.tasks.length} tasks across ${S.bsq.length} squads are mapped to ${used} business KPIs. ${measured} of those KPIs have a baseline, target and actual, so measured contribution can only be shown for them. Expected scores show planned importance; measured contribution shows results.</p>
+ <div class="grid">
+  <section class="panel"><h3>Expected impact by squad</h3><p class="sm mut">Average expected Business Impact Score of each squad's tasks (out of 100)</p><div class="bars">${st.map(s=>`<div class="b"><span class="sm"><b>${h(s.b.name)}</b><br><span class="mut">${s.n} tasks · lead ${h(leadOf(s.b.id).n)}</span></span><div class="track"><div class="fill" style="--c:${s.b.c};width:${Math.max(8,s.exp/maxE*100)}%">${s.exp}</div></div></div>`).join('')}</div></section>
+  <section class="panel"><h3>Measured contribution by squad</h3><p class="sm mut">KPI achievement points, each KPI split between the tasks that share it, so nothing is counted twice</p><div class="bars">${st.map(s=>`<div class="b"><span class="sm"><b>${h(s.b.name)}</b><br><span class="mut">${s.meas} KPIs measured</span></span><div class="track">${s.meas?`<div class="fill o" style="width:${Math.max(8,Math.abs(s.pts)/maxP*100)}%">${r1(s.pts)}</div>`:'<span class="sm mut" style="padding:2px 8px;display:block">not measured yet</span>'}</div></div>`).join('')}</div></section>
+ </div>
+ <div class="stats"><div class="stat"><b>${S.tasks.length}</b><span>tasks</span></div><div class="stat"><b>${used}</b><span>KPIs affected</span></div><div class="stat"><b>${measured}</b><span>KPIs measured</span></div><div class="stat"><b class="${unassigned?'warnc':''}">${unassigned}</b><span>tasks without a specialist</span></div><div class="stat"><b>${S.tasks.filter(t=>t.status==='Done').length}</b><span>tasks done</span></div><div class="stat"><b>${S.tasks.filter(t=>warnings(t).length).length}</b><span>results missing evidence</span></div></div>
+ <section class="panel"><h3>1 · What is each team member working on?</h3>${Object.keys(ppl).length?`<div class="scroll"><table class="stack"><thead><tr><th>Specialist</th><th>Squad</th><th>Tasks</th></tr></thead><tbody>${Object.entries(ppl).map(([p,ts])=>`<tr><td><b>${h(p)}</b></td><td>${[...new Set(ts.map(t=>t.bs))].map(sqChip).join('')}</td><td>${ts.map(t=>`<a href="#tasks" data-a="open" data-id="${t.id}">${h(t.name)}</a> <span class="tag">${h(t.status)}</span>`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:''}<p class="note">${unassigned} tasks have no executing specialist yet. Assign them in the Tasks tab; the list comes from each squad's members in the org tree.</p></section>
+ <section class="panel"><h3>2–4 · KPI, targeted improvement and actual result per task</h3><div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>KPI affected</th><th>Targeted improvement</th><th>Actual result</th><th>Achievement</th><th>Evidence</th></tr></thead><tbody>${S.tasks.map(t=>{const k=S.kpis[t.k1];return `<tr class="click" data-a="open" data-id="${t.id}"><td><b>${h(t.name)}</b><br>${sqChip(t.bs)}</td><td>${h(k?.name||'—')}${t.k2&&S.kpis[t.k2]?'<br><span class="sm mut">+ '+h(S.kpis[t.k2].name)+'</span>':''}</td><td>${k&&k.base!=null&&k.target!=null?f(k.base,k.unit)+' → '+f(k.target,k.unit):'—'}</td><td>${k?fd(diff(t.k1),k.unit):'—'}</td><td>${achHtml(ach(t.k1))}</td><td>${t.attr?'<span class="tag">'+h(t.attr)+'</span>':'<span class="mut sm">—</span>'}</td></tr>`;}).join('')}</tbody></table></div></section>`;
+}
+
+/* Tasks */
+function vTasks(){
+ const q=filt.q.toLowerCase();const ts=S.tasks.filter(t=>(!filt.sq||t.bs===filt.sq)&&(!filt.st||t.status===filt.st)&&(!q||(t.name+' '+t.spec+' '+(S.kpis[t.k1]?.name||'')).toLowerCase().includes(q)));
+ return `<h2>Tasks and the KPIs they move</h2><p class="lede">Click a task to edit all fields: description, objective, categories, KPIs, baseline, target, actual, scoring, attribution and ROI. Baseline, target and actual belong to the KPI, so tasks that share a KPI share one set of numbers.</p>
+ <div class="filters"><input type="search" id="fq" placeholder="Search tasks, people or KPIs" value="${h(filt.q)}" aria-label="Search"><select id="fsq" aria-label="Squad">${opt(filt.sq,S.bsq.map(b=>[b.id,b.name]),'All squads')}</select><select id="fst" aria-label="Status">${opt(filt.st,STATUS,'All statuses')}</select><button class="btn solid" data-a="add">+ Add task</button></div>
+ <div class="panel scroll" style="padding:6px"><table class="stack"><thead><tr><th>Task</th><th>Squad · lead</th><th>Specialist</th><th>KPI</th><th>Baseline</th><th>Target</th><th>Actual</th><th>Ach.</th><th>Exp. score</th><th>Status</th></tr></thead><tbody>${ts.map(t=>{const k=S.kpis[t.k1]||{};const w=warnings(t).length;return `<tr class="click" data-a="open" data-id="${t.id}"><td><b>${h(t.name)}</b>${w?` <span class="tag warnc" title="${h(warnings(t).join('; '))}">${w} check</span>`:''}</td><td>${sqChip(t.bs)}<br><span class="sm mut">${h(leadOf(t.bs).n)}</span></td><td>${t.spec?h(t.spec):'<span class="mut">Unassigned</span>'}</td><td>${h(k.name||'—')}</td><td>${f(k.base,k.unit)}</td><td>${f(k.target,k.unit)}</td><td>${f(kA(t.k1),k.unit)}</td><td>${achHtml(ach(t.k1))}</td><td><b>${score(t)}</b></td><td>${h(t.status)}</td></tr>`;}).join('')||'<tr><td colspan="10" class="mut">No tasks match.</td></tr>'}</tbody></table></div>`;
+}
+let openTask=null;
+function drawer(id){const t=S.tasks.find(x=>x.id===id);if(!t){closeD();return;}openTask=id;const P='T.'+id+'.';
+ const ppl=peopleOf(t.bs);const sc=score(t),con=taskContrib(t),rv=roi(t),rt=retention();const wn=warnings(t);
+ const kblock=kid=>{const k=S.kpis[kid];if(!k)return '';const on=tasksOn(kid);const ca=calcActual(kid);return `<div class="panel"><h3>${h(k.name)}</h3><p class="sm mut">${on.length>1?'Shared with '+(on.length-1)+' other task'+(on.length>2?'s':'')+' — this task gets '+Math.round(share(t,kid)*100)+'% of the result (by expected score).':'Only this task affects this KPI.'} Unit: ${h(k.unit)} · ${k.dir>0?'higher is better':'lower is better'}</p><div class="kgrid"><label class="f">Current baseline ${inp('K.'+kid+'.base',k.base)}</label><label class="f">Baseline date ${inp('K.'+kid+'.baseDate',k.baseDate,'date')}</label><label class="f">Target value ${inp('K.'+kid+'.target',k.target)}</label><label class="f">Actual value ${ca!=null?`<input value="${h(f(ca,k.unit))}" disabled title="Calculated in Weights & inputs">`:inp('K.'+kid+'.actual',k.actual)}</label></div><div class="stats"><div class="stat"><b>${fd(diff(kid),k.unit)}</b><span>difference</span></div><div class="stat"><b>${achHtml(ach(kid))}</b><span>achievement</span></div><div class="stat">${spark(k.hist,k.dir)}<span>trend</span></div></div></div>`;};
+ $('dbody').innerHTML=`<div class="dh"><div><span class="sm mut">Task</span><h2 style="margin-top:0">${h(t.name)}</h2>${sqChip(t.bs)} <span class="chip">Lead: ${h(pn(leadOf(t.bs)))}</span></div><button class="x" data-a="close" aria-label="Close">×</button></div>
+ ${wn.length?`<div class="note">${wn.map(h).join('<br>')}</div>`:''}
+ <div class="panel"><div class="kgrid"><label class="f">1 · Task name ${inp(P+'name',t.name,'text')}</label><label class="f">2 · Assigned squad <select data-b="${P}bs">${opt(t.bs,S.bsq.map(b=>[b.id,b.name]))}</select></label><label class="f">3 · Responsible squad lead <input value="${h(pn(leadOf(t.bs)))}" disabled></label><label class="f">4 · Executing specialist <select data-b="${P}spec">${opt(t.spec,ppl.map(p=>p.n),'Unassigned')}</select></label><label class="f">15 · Status <select data-b="${P}status">${opt(t.status,STATUS)}</select></label><label class="f">13 · Measurement frequency <select data-b="${P}freq">${opt(t.freq,FREQ)}</select></label><label class="f">14 · Data source ${inp(P+'src',t.src,'text','','placeholder="e.g. renewal report, LMS, survey"')}</label></div>
+ <label class="f" style="margin-top:10px">5 · Task description <textarea data-b="${P}desc" rows="2">${h(t.desc)}</textarea></label>
+ <label class="f" style="margin-top:10px">6 · Business objective ${inp(P+'obj',t.obj,'text')}</label>
+ <div style="margin-top:10px"><span class="f" style="font-size:12px;font-weight:700;color:var(--mut)">7 · Business impact categories</span><div>${CATS.map(([c,d])=>`<label class="chip" title="${h(d)}"><input type="checkbox" data-cat="${h(c)}" ${t.cats.includes(c)?'checked':''} style="width:auto"> ${h(c)}</label>`).join('')}</div></div>
+ <div class="kgrid" style="margin-top:10px"><label class="f">8 · Business KPI affected <select data-b="${P}k1">${kOpts(t.k1)}</select></label><label class="f">Also affects (optional) <select data-b="${P}k2">${kOpts(t.k2)}</select></label></div></div>
+ ${kblock(t.k1)}${t.k2?kblock(t.k2):''}
+ <div class="panel"><h3>12 · Expected Business Impact Score: ${sc}/100</h3><p class="sm mut">Expected importance, not the result. Rate each dimension 0–5; weights are set in Weights &amp; inputs. Starting ratings were suggested from the task's categories.</p>${DIMS.map(([d,l])=>`<label class="f" style="flex-direction:row;align-items:center;gap:10px;margin:6px 0"><span style="flex:1">${l} <span class="mut">(${Math.round(W()(d)*100)}%)</span></span><select data-b="${P}score.${d}" data-n="1" style="width:80px">${opt(t.score[d],[0,1,2,3,4,5])}</select></label>`).join('')}
+ <div class="stats"><div class="stat"><b>${sc}</b><span>expected score</span></div><div class="stat"><b>${con==null?'—':Math.round(con)+'%'}</b><span>actual business contribution (share × achievement)</span></div></div></div>
+ <div class="panel"><h3>Impact attribution</h3><div class="kgrid"><label class="f">Implementation date ${inp(P+'impl',t.impl,'date')}</label><label class="f">Result label <select data-b="${P}attr">${opt(t.attr,ATTR,'Not labelled')}</select></label><label class="f">Compared against <select data-b="${P}ctrl">${opt(t.ctrl,CTRL,'—')}</select></label></div><label class="f" style="margin-top:10px">Other factors affecting the result <textarea data-b="${P}factors" rows="2" placeholder="e.g. price change, new curriculum, seasonality">${h(t.factors)}</textarea></label></div>
+ <div class="panel"><h3>Task effectiveness &amp; ROI</h3>${isFin(t)?`<div class="kgrid"><label class="f">Task cost (${h(C().currency)}) ${inp(P+'cost',t.cost)}</label><label class="f">Net financial benefit (${h(C().currency)}) ${inp(P+'benefit',t.benefit)}</label></div>${tk(t).some(k=>['renewal','retention','churn','tutorRenewal','renewalImp'].includes(k))&&rt.prot!=null?`<p class="sm mut">This task's share of revenue protected: ${money(rt.prot*share(t,tk(t).find(k=>['renewal','retention','churn','tutorRenewal','renewalImp'].includes(k))))} <button class="btn sm" data-a="useprot">Use as benefit</button></p>`:''}<div class="stats"><div class="stat"><b>${rv==null?'—':Math.round(rv)+'%'}</b><span>estimated ROI = (benefit − cost) / cost</span></div></div>`:`<p class="sm mut">Non-financial business outcome. No money value is assigned to educational quality or parent satisfaction unless a validated financial link exists.</p>`}</div>
+ <button class="btn warn" data-a="del">Delete task</button>`;
+ $('drawer').hidden=false;}
+function closeD(){openTask=null;$('drawer').hidden=true;}
+
+/* Business Impact */
+function areaKpis(a){return Object.keys(S.kpis).filter(id=>S.kpis[id].area===a);}
+function contributors(ids){const ts=S.tasks.filter(t=>tk(t).some(k=>ids.includes(k)));return ts;}
+function metric(n,title,m,ts,extra=''){const sq=[...new Set(ts.map(t=>t.bs))];
+ return `<section class="panel"><h3>${n} · ${h(title)}</h3><div class="stats"><div class="stat"><b>${m.fb(m.b)}</b><span>baseline</span></div><div class="stat"><b>${m.fb(m.t)}</b><span>target</span></div><div class="stat"><b>${m.fb(m.a)}</b><span>actual</span></div><div class="stat"><b>${m.a!=null&&m.b!=null?m.fd(m.a-m.b):'—'}</b><span>difference</span></div><div class="stat"><b>${achHtml(m.ach)}</b><span>achievement</span></div><div class="stat">${m.spark||'<span class="mut sm">—</span>'}<span>trend</span></div></div>${extra}
+ <p class="sm" style="margin:8px 0 2px"><b>Responsible squads:</b> ${sq.map(sqChip).join('')||'—'}</p><details><summary class="sm">Contributing tasks (${ts.length})</summary><p class="sm">${ts.map(t=>`<a href="#impact" data-a="open" data-id="${t.id}">${h(t.name)}</a>`).join(' · ')||'—'}</p></details></section>`;}
+const km=id=>{const k=S.kpis[id];return{b:k.base,t:k.target,a:kA(id),ach:ach(id),fb:v=>f(v,k.unit),fd:v=>fd(v,k.unit),spark:spark(k.hist,k.dir)};};
+function subTable(ids){return `<div class="scroll"><table class="stack"><thead><tr><th>KPI</th><th>Baseline</th><th>Target</th><th>Actual</th><th>Diff.</th><th>Ach.</th><th>Trend</th></tr></thead><tbody>${ids.map(id=>{const k=S.kpis[id];return `<tr><td>${h(k.name)}</td><td>${f(k.base,k.unit)}</td><td>${f(k.target,k.unit)}</td><td>${f(kA(id),k.unit)}</td><td>${fd(diff(id),k.unit)}</td><td>${achHtml(ach(id))}</td><td>${spark(k.hist,k.dir)}</td></tr>`;}).join('')}</tbody></table></div>`;}
+function vImpact(){const c=C(),rt=retention(),g=growth();
+ const exp=S.tasks.length?Math.round(S.tasks.reduce((a,t)=>a+score(t),0)/S.tasks.length):0;
+ const achs=Object.keys(S.kpis).map(ach).filter(a=>a!=null);const avgAch=achs.length?achs.reduce((a,b)=>a+clamp(b,0,150),0)/achs.length:null;
+ const lab={};S.tasks.forEach(t=>{if(tk(t).some(k=>ach(k)!=null))lab[t.attr||'Not labelled']=(lab[t.attr||'Not labelled']||0)+1;});
+ const finT=S.tasks.filter(t=>t.cats.some(x=>['Revenue Protection','Student Retention'].includes(x)));
+ const groT=S.tasks.filter(t=>t.cats.includes('Revenue Growth'));
+ const tq=S.kpis.tqs;const impPct=num(c.tutorsSupported)>0&&num(c.tutorsImproved)!=null?c.tutorsImproved/c.tutorsSupported*100:null;
+ const st=S.bsq.map(b=>({b,...squadStats(b.id)}));const tot=st.reduce((a,s)=>a+Math.max(0,s.pts),0);
+ const pairs=relation();
+ return `<h2>Business impact: targets, results and who drives them</h2><p class="lede">Each metric shows baseline, target, actual, difference, achievement, trend, the tasks that feed it and the responsible squads. Results are only as strong as their evidence: label each one Directly Measured, Associated or Estimated in the task.</p>
+ <section class="panel" style="border:2px solid var(--blue)"><h3>1 · Overall Business Impact Score</h3><div class="stats"><div class="stat"><b class="big">${exp}</b><span>expected score (avg of ${S.tasks.length} tasks, out of 100)</span></div><div class="stat"><b class="big">${avgAch==null?'—':Math.round(avgAch)+'%'}</b><span>measured KPI achievement (avg of ${achs.length} KPIs, capped at 150%)</span></div><div class="stat"><b>${Object.entries(lab).map(([k,v])=>h(k)+': '+v).join('<br>')||'—'}</b><span>evidence for measured tasks</span></div></div><p class="note">The two numbers are kept apart on purpose: the expected score is how much each task should matter; achievement is what the KPIs actually did.</p></section>
+ <div class="grid">
+ ${metric(2,'Student Retention Improvement',km('renewal'),contributors(areaKpis('ret')),`<p class="sm">Renewal rate = renewed eligible ÷ total eligible × 100. Expected renewed at baseline: <b>${rt.expected==null?'—':r1(rt.expected)}</b> · Additional students retained: <b>${rt.retained==null?'—':r1(rt.retained)}</b></p>${subTable(areaKpis('ret'))}`)}
+ ${metric(3,'Revenue Protected',{b:0,t:num(c.revTarget),a:rt.prot,ach:rt.prot!=null&&num(c.revTarget)?rt.prot/c.revTarget*100:null,fb:money,fd:money},finT,`<p class="sm mut">Additional students retained × average monthly revenue per student × remaining paid months. Inputs in Weights &amp; inputs.</p>`)}
+ ${metric(4,'Revenue Growth',{b:0,t:num(c.growthTarget),a:g,ach:g!=null&&num(c.growthTarget)?g/c.growthTarget*100:null,fb:money,fd:money},groT,`<p class="sm mut">Upgrades × revenue per upgrade + additional enrollments × revenue per enrollment.${groT.length?'':' No task is tagged Revenue Growth yet.'}</p>`)}
+ ${metric(5,'Parent Satisfaction Improvement',km('psat'),contributors(['psat']),`<p class="sm">Parent satisfaction = total survey score ÷ number of responses.</p><p class="sm"><b>Satisfaction vs renewal:</b> ${pairs}</p>`)}
+ ${metric(6,'Tutor Quality Improvement',km('tqs'),contributors(areaKpis('tut')),`<div class="stats"><div class="stat"><b>${f(num(c.tutorsImproved),'')}</b><span>tutors improved</span></div><div class="stat"><b>${f(impPct,'%')}</b><span>of supported tutors improved</span></div><div class="stat"><b>${f(num(c.belowThreshold),'')}</b><span>tutors below quality threshold</span></div><div class="stat"><b>${num(c.supRenewNow)!=null&&num(c.supRenewBase)!=null?fd(c.supRenewNow-c.supRenewBase,'%'):'—'}</b><span>renewal change among supported tutors</span></div></div>${subTable(areaKpis('tut'))}`)}
+ ${metric(7,'Student Engagement Improvement',km('engage'),contributors(areaKpis('eng')),subTable(areaKpis('eng')))}
+ ${metric(8,'Operational Efficiency Improvement',km('csSla'),contributors(areaKpis('ops')),subTable(areaKpis('ops')))}
+ ${metric(9,'Tutor Utilization Improvement',km('util'),contributors(['util']),`<p class="sm mut">Utilization = actual teaching hours ÷ available teaching hours × 100. Available hours: ${f(num(c.availHrs),'hrs')} · teaching hours: ${f(num(c.teachHrs),'hrs')}</p>`)}
+ </div>
+ <section class="panel"><h3>10 · Business impact by squad</h3><div class="scroll"><table class="stack"><thead><tr><th>Squad</th><th>Lead</th><th>Tasks</th><th>Avg expected score</th><th>KPIs measured</th><th>Contribution points</th><th>Share of measured impact</th></tr></thead><tbody>${st.map(s=>`<tr><td>${sqChip(s.b.id)}</td><td>${h(pn(leadOf(s.b.id)))}</td><td>${s.n} (${s.done} done)</td><td><b>${s.exp}</b></td><td>${s.meas}</td><td>${s.meas?r1(s.pts):'—'}</td><td>${tot&&s.pts>0?Math.round(s.pts/tot*100)+'%':'—'}</td></tr>`).join('')}</tbody></table></div><p class="note">Contribution points: each measured KPI's achievement (100% = 1 point) is split between the squads whose tasks affect it, in proportion to those tasks' expected scores. A KPI shared by several squads is counted once in total.</p></section>
+ <section class="panel"><h3>Task ROI</h3>${(()=>{const r=S.tasks.filter(t=>isFin(t)&&roi(t)!=null);return r.length?`<div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>Cost</th><th>Net benefit</th><th>ROI</th></tr></thead><tbody>${r.map(t=>`<tr><td>${h(t.name)}</td><td>${money(t.cost)}</td><td>${money(t.benefit)}</td><td>${achHtml(roi(t))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="sm mut">No task has both a cost and a net financial benefit yet. Add them in the task details (only for retention, revenue, efficiency and utilization tasks).</p>';})()}</section>`;
+}
+function relation(){const by=(id)=>{const m={};(S.kpis[id].hist||[]).forEach(x=>{m[x.d.slice(0,7)]=x.v;});return m;};const a=by('psat'),b=by('renewal');const ks=Object.keys(a).filter(k=>k in b).sort();
+ if(ks.length<3)return `<span class="mut">${ks.length} month${ks.length===1?'':'s'} with both readings — log at least 3 months of both KPIs to see the relationship.</span>`;
+ const x=ks.map(k=>a[k]),y=ks.map(k=>b[k]);const mx=x.reduce((s,v)=>s+v,0)/x.length,my=y.reduce((s,v)=>s+v,0)/y.length;let n=0,dx=0,dy=0;x.forEach((v,i)=>{n+=(v-mx)*(y[i]-my);dx+=(v-mx)**2;dy+=(y[i]-my)**2;});const rr=dx&&dy?n/Math.sqrt(dx*dy):0;
+ return `correlation r = <b>${rr.toFixed(2)}</b> over ${ks.length} months (${Math.abs(rr)>=.5?'strong':Math.abs(rr)>=.3?'moderate':'weak'} association — not proof of cause).`;}
+
+/* KPIs */
+function vKpis(){return `<h2>KPI register and measurements</h2><p class="lede">One row per KPI. Enter the baseline before a task starts, with its date, then log a reading each period. Logging a reading sets the actual value and builds the trend. Values marked “calc” come from the formulas in Weights &amp; inputs.</p>
+ ${Object.entries(AREAS).map(([a,l])=>`<section class="panel"><h3>${l}</h3><div class="scroll"><table class="stack"><thead><tr><th>KPI</th><th>Baseline</th><th>Baseline date</th><th>Target</th><th>Actual</th><th>Ach.</th><th>Frequency</th><th>Data source</th><th>Log reading</th><th>Trend</th><th>Tasks</th></tr></thead><tbody>${areaKpis(a).map(id=>{const k=S.kpis[id],P='K.'+id+'.',ca=calcActual(id);return `<tr><td><b>${h(k.name)}</b><br><span class="sm mut">${h(k.unit)} · ${k.dir>0?'higher better':'lower better'}</span></td><td>${inp(P+'base',k.base,'number','num')}</td><td>${inp(P+'baseDate',k.baseDate,'date')}</td><td>${inp(P+'target',k.target,'number','num')}</td><td>${ca!=null?f(ca,k.unit)+' <span class="tag">calc</span>':inp(P+'actual',k.actual,'number','num')}</td><td>${achHtml(ach(id))}</td><td><select data-b="${P}freq">${opt(k.freq,FREQ)}</select></td><td>${inp(P+'src',k.src,'text')}</td><td><input type="date" id="ld-${id}" aria-label="Reading date" style="margin-bottom:4px"><span style="display:flex;gap:4px"><input type="number" step="any" id="lv-${id}" aria-label="Reading value" class="num"><button class="btn sm" data-a="log" data-id="${id}">Add</button></span>${k.hist.length?`<details><summary class="sm">${k.hist.length} readings</summary>${k.hist.slice().sort((x,y)=>x.d<y.d?-1:1).map((x,i)=>`<div class="sm">${h(x.d)}: ${f(x.v,k.unit)} <button class="btn sm warn" data-a="unlog" data-id="${id}" data-d="${h(x.d)}" aria-label="Remove reading">×</button></div>`).join('')}</details>`:''}</td><td>${spark(k.hist,k.dir)}</td><td>${tasksOn(id).length}</td></tr>`;}).join('')}</tbody></table></div></section>`).join('')}
+ <section class="panel"><h3>Add a KPI</h3><div class="filters"><input id="nk-name" placeholder="KPI name" aria-label="KPI name"><select id="nk-unit" aria-label="Unit">${opt('%',['%','score','pts','hrs','count'])}</select><select id="nk-dir" aria-label="Direction">${opt('1',[['1','Higher is better'],['-1','Lower is better']])}</select><select id="nk-area" aria-label="Area">${opt('eng',Object.entries(AREAS))}</select><button class="btn solid" data-a="addkpi">Add KPI</button></div></section>`;}
+
+/* Assign tree: drag tasks onto squads and members */
+const PAL=['#0A8DCC','#C5282D','#8A5A00','#1F2A55'];
+function bsForOrg(qid){return S.bsq.find(b=>b.org===qid);}
+function ensureBs(qid){let b=bsForOrg(qid);if(!b){const q=orgSq(qid);b={id:'b'+(++S.seq),name:q?q.name:'Shared Team Operations',org:qid,c:PAL[S.bsq.length%PAL.length]};S.bsq.push(b);}return b;}
+const orgOf=t=>bsq(t.bs).org;
+let libAll=false,picked=null;
+function chips(ts,empty){return ts.length?ts.map(t=>{const b=bsq(t.bs),k=S.kpis[t.k1];return `<span class="tchip${picked===t.id?' picked':''}" data-drag="${t.id}" style="--c:${b.c}" title="${h(b.name)} · KPI: ${h(k?.name||'none')} · score ${score(t)}" tabindex="0" role="button" aria-label="Task ${h(t.name)}"><i></i>${h(t.name)}<small>${score(t)}</small></span>`;}).join(''):`<span class="sm mut">${empty}</span>`;}
+function vOrg(){const o=S.org;
+ const person=(p,drop,extra='')=>`<div class="who" data-drop="${drop}"><div class="wn"><span><b>${h(p.n)}</b>${p.id?' <span class="tag">'+h(p.id)+'</span>':''}</span>${extra}</div><div class="chips">${chips(S.tasks.filter(t=>t.spec===p.n),'Drop tasks here')}</div></div>`;
+ const sq=q=>{const bs=S.bsq.filter(b=>b.org===q.id);const c=bs[0]?.c||'#056FEC';const ts=S.tasks.filter(t=>orgOf(t)===q.id);
+  return `<div class="sq" style="--c:${c}"><h4>${h(q.name)}</h4><div>${bs.map(b=>sqChip(b.id)).join('')}</div><div class="sm mut" style="margin:4px 0">${ts.length} tasks · ${ts.filter(t=>!t.spec).length} without a specialist</div>
+  <div class="backlog" data-drop="sq:${q.id}"><div class="sm"><b>Squad backlog</b> <span class="mut">— drop here to give the task to this squad</span></div><div class="chips">${chips(ts.filter(t=>!t.spec),'Empty')}</div></div>
+  <div class="sm mut" style="margin-top:8px">Squad lead <button class="lnk" data-a="editlead" data-q="${q.id}">edit</button></div>${person(q.lead,'m:'+q.id+':-1')}
+  <div class="sm mut" style="margin-top:6px">Members</div>${q.mem.map((m,i)=>person(m,'m:'+q.id+':'+i,`<button class="lnk" data-a="rmmem" data-q="${q.id}" data-i="${i}" aria-label="Remove ${h(m.n)}">remove</button>`)).join('')||'<span class="sm mut">No members</span>'}
+  <div style="display:flex;gap:4px;margin-top:6px"><input id="nm-${q.id}" placeholder="New member" aria-label="New member name"><input id="ni-${q.id}" placeholder="ID" aria-label="Employee ID" style="width:70px"><button class="btn sm" data-a="addmem" data-q="${q.id}">Add</button></div></div>`;};
+ const lib=S.tasks.filter(t=>libAll||!t.spec);
+ const shared=S.tasks.filter(t=>orgOf(t)==='branch'&&!t.spec);
+ return `<h2>Assign tasks on the org tree</h2><p class="lede">Drag a task onto a squad's backlog to give it to that squad, or straight onto a person to make them the executing specialist. Drag it back to the task list to unassign. On a phone, or without a mouse: tap a task, then tap where it should go. Tap a selected task again to open its details.</p>
+ <div class="assign">
+  <aside class="panel lib" data-drop="pool"><h3>${libAll?'All tasks':'Tasks without a specialist'} <span class="tag">${lib.length}</span></h3><label class="sm" style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="liball" ${libAll?'checked':''} style="width:auto"> Show assigned tasks too</label>${picked?`<p class="note">Selected: <b>${h(S.tasks.find(t=>t.id===picked)?.name)}</b>. Tap a squad backlog or a person. <button class="lnk" data-a="unpick">cancel</button></p>`:''}
+   ${S.bsq.map(b=>{const ts=lib.filter(t=>t.bs===b.id);return ts.length?`<div class="sm" style="margin-top:10px"><b>${h(b.name)}</b></div><div class="chips">${chips(ts,'')}</div>`:'';}).join('')||'<p class="sm mut">Every task has a specialist.</p>'}
+   <button class="btn sm" data-a="add" style="margin-top:12px">+ New task</button></aside>
+  <div class="panel tree">
+   <div class="node">${h(pn(o.head))}<div class="sm" style="font-weight:600;opacity:.85">${h(o.team)}</div></div>
+   ${person(o.head,'p:head').replace('class="who"','class="who mini"')}
+   <div class="stem"></div>
+   <div class="lvl">${o.squads.filter(q=>q.under==='head').map(sq).join('')}
+    <div class="branch"><div class="node p">${h(pn(o.branch))}</div><div class="stem"></div>
+     <div class="backlog wide" data-drop="ops"><div class="sm"><b>Shared team operations</b> <span class="mut">— tasks owned by ${h(o.branch.n)}'s team</span></div><div class="chips">${chips(shared,'Empty')}</div></div>
+     ${person(o.branch,'p:branch').replace('class="who"','class="who mini"')}
+     <div class="stem"></div><div class="lvl">${o.squads.filter(q=>q.under==='branch').map(sq).join('')}</div></div>
+   </div></div>
+ </div>
+ <div id="leadedit"></div>
+ <details class="panel"><summary>Business squad ↔ org squad mapping</summary><p class="sm mut">Dragging a task to a squad sets this automatically. Change it here to move a whole business squad.</p><div class="kgrid">${S.bsq.map((b,i)=>`<label class="f">${h(b.name)}<select data-b="B.${i}.org">${opt(b.org,[['branch','Team operations · '+o.branch.n],['head','Team head · '+o.head.n],...o.squads.map(q=>[q.id,q.name])])}</select></label>`).join('')}</div></details>`;}
+function assign(id,dst){const t=S.tasks.find(x=>x.id===id);if(!t||!dst)return;const [k,q,i]=dst.split(':');
+ if(k==='pool')t.spec='';
+ else if(k==='ops'){t.bs=ensureBs('branch').id;t.spec='';}
+ else if(k==='p')t.spec=S.org[q].n;
+ else{const Q=orgSq(q);if(!Q)return;if(k==='sq'){t.bs=ensureBs(q).id;t.spec='';}else{const p=+i<0?Q.lead:Q.mem[+i];if(!p)return;const og=orgOf(t);if(og!=='branch'&&og!=='head')t.bs=ensureBs(q).id;t.spec=p.n;}}
+ picked=null;persist();render();}
+let drag=null,noClick=false;
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-drag]');if(!c||e.button>0)return;drag={id:c.dataset.drag,x:e.clientX,y:e.clientY,el:c,on:false};});
+document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.on=true;drag.g=drag.el.cloneNode(true);drag.g.classList.add('ghost');document.body.appendChild(drag.g);document.body.classList.add('dragging');drag.el.classList.add('moving');}
+ e.preventDefault();drag.g.style.left=e.clientX+10+'px';drag.g.style.top=e.clientY+10+'px';
+ if(e.clientY>innerHeight-70)scrollBy(0,18);else if(e.clientY<70)scrollBy(0,-18);
+ const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));t?.classList.add('over');});
+function endDrag(e){if(!drag)return;const d=drag;drag=null;if(!d.on)return;d.g.remove();d.el.classList.remove('moving');document.body.classList.remove('dragging');document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));noClick=true;setTimeout(()=>noClick=false,50);
+ if(e.type==='pointerup'){const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');if(t)assign(d.id,t.dataset.drop);}}
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+document.addEventListener('click',e=>{if(noClick){e.stopImmediatePropagation();e.preventDefault();return;}
+ const c=e.target.closest('[data-drag]');if(c){e.stopImmediatePropagation();if(picked===c.dataset.drag){picked=null;render();drawer(c.dataset.drag);}else{picked=c.dataset.drag;render();}return;}
+ if(picked&&!e.target.closest('button,input,select,a')){const d=e.target.closest('[data-drop]');if(d){e.stopImmediatePropagation();assign(picked,d.dataset.drop);}}},true);
+document.addEventListener('keydown',e=>{const c=e.target.closest?.('[data-drag]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click();}});
+
+/* Settings */
+function vSettings(){const w=S.weights,tot=DIMS.reduce((a,[d])=>a+(+w[d]||0),0),c=C();
+ const fld=(k,l)=>`<label class="f">${l} ${inp('C.'+k,c[k])}</label>`;
+ return `<h2>Score weights and impact inputs</h2><p class="lede">The Team Leader sets how much each dimension counts in the Expected Business Impact Score. Weights are normalised, so they don't have to add up to exactly 100.</p>
+ <section class="panel"><h3>Score weights ${tot!==100?`<span class="tag warnc">total ${tot} — normalised</span>`:''}</h3>${DIMS.map(([d,l])=>`<label class="f" style="flex-direction:row;align-items:center;gap:12px;margin:8px 0"><span style="flex:1">${l}</span><input type="range" min="0" max="60" step="1" data-b="W.${d}" data-n="1" value="${w[d]}" style="flex:2"><b style="width:44px">${w[d]}%</b></label>`).join('')}<button class="btn sm" data-a="resetw">Reset to 30 / 25 / 20 / 15 / 10</button></section>
+ <div class="grid">
+ <section class="panel"><h3>Student retention &amp; revenue</h3><div class="kgrid"><label class="f">Currency ${inp('C.currency',c.currency,'text')}</label>${fld('eligible','Total eligible students')}${fld('renewed','Renewed eligible students')}<label class="f">Baseline renewal rate (%) ${inp('K.renewal.base',S.kpis.renewal.base)}</label>${fld('revPerStudent','Avg monthly revenue / student')}${fld('months','Remaining paid months')}${fld('revTarget','Revenue protected target')}</div></section>
+ <section class="panel"><h3>Revenue growth</h3><div class="kgrid">${fld('upgrades','Upgrades')}${fld('upgradeRev','Revenue per upgrade')}${fld('enroll','Additional enrollments')}${fld('enrollRev','Revenue per enrollment')}${fld('growthTarget','Revenue growth target')}</div></section>
+ <section class="panel"><h3>Parent satisfaction</h3><div class="kgrid">${fld('surveyTotal','Total survey score')}${fld('responses','Number of responses')}<label class="f">Baseline average score ${inp('K.psat.base',S.kpis.psat.base)}</label></div></section>
+ <section class="panel"><h3>Tutor performance</h3><div class="kgrid">${fld('tutorsSupported','Tutors supported')}${fld('tutorsImproved','Tutors improved')}${fld('belowThreshold','Tutors below quality threshold')}${fld('supRenewBase','Renewal of supported tutors — before (%)')}${fld('supRenewNow','Renewal of supported tutors — now (%)')}</div></section>
+ <section class="panel"><h3>Tutor utilization</h3><div class="kgrid">${fld('teachHrs','Actual teaching hours')}${fld('availHrs','Available teaching hours')}<label class="f">Baseline utilization (%) ${inp('K.util.base',S.kpis.util.base)}</label></div></section>
+ </div>
+ <details class="panel"><summary>Reset everything to the starting layout</summary><p class="sm mut">Clears all numbers, assignments and edits on this page (not saved for everyone until you press Save).</p><button class="btn warn" data-a="resetall">Reset all</button></details>`;}
+
+/* ---------- binding ---------- */
+function ref(p){const a=p.split('.'),r=a.shift();let o;
+ if(r==='T')o=S.tasks.find(t=>t.id===a.shift());else if(r==='K')o=S.kpis[a.shift()];else if(r==='C')o=S.calc;else if(r==='W')o=S.weights;else if(r==='B')o=S.bsq[+a.shift()];
+ while(o&&a.length>1)o=o[a.shift()];return [o,a[0]];}
+document.addEventListener('change',e=>{const x=e.target;
+ if(x.dataset.b){const [o,k]=ref(x.dataset.b);if(!o)return;let v=x.value;if(x.dataset.n)v=num(v);o[k]=v;if(k==='bs'&&o.spec&&!peopleOf(o.bs).some(p=>p.n===o.spec))o.spec='';persist();render();return;}
+ if(x.dataset.cat&&openTask){const t=S.tasks.find(t=>t.id===openTask);t.cats=x.checked?[...t.cats,x.dataset.cat]:t.cats.filter(c=>c!==x.dataset.cat);persist();render();return;}
+ if(x.id==='liball'){libAll=x.checked;render();return;}
+ if(x.id==='fsq'){filt.sq=x.value;render();}if(x.id==='fst'){filt.st=x.value;render();}});
+document.addEventListener('input',e=>{const x=e.target;if(x.type==='range'&&x.dataset.b){x.nextElementSibling.textContent=x.value+'%';}
+ if(x.id==='fq'){filt.q=x.value;const p=x.selectionStart;render();const n=$('fq');n.focus();n.setSelectionRange(p,p);}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===$('drawer'))closeD();return;}const a=b.dataset.a;
+ if(a==='open'){e.preventDefault();drawer(b.dataset.id);return;}
+ if(a==='close'){closeD();return;}
+ if(a==='unpick'){picked=null;render();return;}
+ if(a==='add'){const id='t'+(++S.seq);S.tasks.push({id,bs:filt.sq||S.bsq[0].id,name:'New task',k1:'',k2:'',obj:'',cats:[],desc:'',spec:'',freq:'Monthly',src:'',status:'Not started',impl:'',attr:'',ctrl:'',factors:'',cost:null,benefit:null,score:{R:1,X:1,E:1,O:1,S:3}});persist();render();drawer(id);return;}
+ if(a==='del'){if(b.dataset.armed){S.tasks=S.tasks.filter(t=>t.id!==openTask);closeD();persist();render();}else{b.dataset.armed=1;b.textContent='Click again to delete';}return;}
+ if(a==='useprot'){const t=S.tasks.find(t=>t.id===openTask),rt=retention(),k=tk(t).find(k=>['renewal','retention','churn','tutorRenewal','renewalImp'].includes(k));t.benefit=Math.round(rt.prot*share(t,k));persist();render();return;}
+ if(a==='log'){const id=b.dataset.id,v=num($('lv-'+id).value);let d=$('ld-'+id).value;if(v==null)return;if(!d){const n=new Date();d=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}const k=S.kpis[id];k.hist=k.hist.filter(x=>x.d!==d);k.hist.push({d,v});const last=k.hist.slice().sort((x,y)=>x.d<y.d?-1:1).pop();k.actual=last.v;persist();render();return;}
+ if(a==='unlog'){const k=S.kpis[b.dataset.id];k.hist=k.hist.filter(x=>x.d!==b.dataset.d);persist();render();return;}
+ if(a==='addkpi'){const n=$('nk-name').value.trim();if(!n)return;const id='k'+(++S.seq);S.kpis[id]={name:n,unit:$('nk-unit').value,dir:+$('nk-dir').value,area:$('nk-area').value,base:null,baseDate:'',target:null,actual:null,freq:'Monthly',src:'',hist:[]};persist();render();return;}
+ if(a==='addmem'){const q=orgSq(b.dataset.q),n=$('nm-'+q.id).value.trim();if(!n)return;q.mem.push(P(n,$('ni-'+q.id).value.trim()));persist();render();return;}
+ if(a==='rmmem'){const q=orgSq(b.dataset.q),m=q.mem[+b.dataset.i];if(b.dataset.armed){q.mem.splice(+b.dataset.i,1);S.tasks.forEach(t=>{if(t.spec===m.n)t.spec='';});persist();render();}else{b.dataset.armed=1;b.textContent='confirm';}return;}
+ if(a==='editlead'){const q=orgSq(b.dataset.q);$('leadedit').innerHTML=`<section class="panel"><h3>Lead of ${h(q.name)}</h3><div class="filters"><input id="ln" value="${h(q.lead.n)}" aria-label="Lead name"><input id="li" value="${h(q.lead.id)}" aria-label="Lead ID"><button class="btn solid" data-a="savelead" data-q="${q.id}">Save lead</button></div></section>`;$('ln').focus();return;}
+ if(a==='savelead'){const q=orgSq(b.dataset.q);q.lead=P($('ln').value.trim()||q.lead.n,$('li').value.trim());persist();render();return;}
+ if(a==='resetw'){S.weights={R:30,X:25,E:20,O:15,S:10};persist();render();return;}
+ if(a==='resetall'){S=seed();persist();render();return;}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&openTask)closeD();});
+$('discard').onclick=()=>{S=base();try{localStorage.removeItem(KEY);}catch(e){}closeD();render();};
+$('publish').onclick=async()=>{if(!ART||saving)return;saving=true;msg='';status();
+ const st=JSON.stringify({...S,savedAt:new Date().toISOString()}).replace(/</g,'\\u003c');
+ const body=BODY0.replace(/(<script type="application\/json" id="saved-state" data-own="">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+st+b);
+ const doc='<!DOCTYPE html>\n<html lang="en">\n<head>\n'+HEAD0+'\n</head>\n<body>\n'+body+'\n</body>\n</html>';
+ try{try{localStorage.removeItem(KEY);}catch(e){}await ART.publish(doc);}catch(err){saving=false;msg=String(err?.code||err?.message||err).includes('conflict')?'Someone saved first — reloading their version':'Could not save: '+(err?.code||err?.message||'error');try{localStorage.setItem(KEY,JSON.stringify({base:STAMP,data:S}));}catch(e){}status();}};
+
+render();
+window.claude?.use?.('artifact').then(a=>{ART=a;status();}).catch(()=>{});
+}
+</script>
+</body>
+</html>
