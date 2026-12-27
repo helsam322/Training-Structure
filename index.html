@@ -144,57 +144,18 @@ const ORG={team:"Tutor Training & Quality & Hiring",head:P("Hebatullah Mohamed E
  {id:"s5",name:"Squad 5 (Let's see)",under:"branch",lead:P("Karem Assem Abbas",""),mem:[]}
 ]};
 const BSQ=[{id:"fb",name:"Student Feedback & Recognition",org:"s1",c:"#056FEC"},{id:"as",name:"Assessment System",org:"s2",c:"#FF7F1C"},{id:"qm",name:"Quality Metrics & Personalized Comments",org:"s3",c:"#7C5CD6"},{id:"tt",name:"Full Journey Tutor Training",org:"s4",c:"#1B9E77"},{id:"ops",name:"Shared Team Operations",org:"branch",c:"#597587"}];
-const TSEED=[
-["fb","Identify top students","engage","","Higher engagement",["Student Engagement","Student Retention"],"Select top-performing students each cycle from attendance, projects and grades."],
-["fb","Design feedback system","psat","","Improved parent experience",["Parent Satisfaction","Educational Quality"],"Design the structure, cadence and templates for student feedback shared with parents."],
-["fb","Deliver personalized feedback","submit","","Increased participation",["Student Engagement","Parent Satisfaction"],"Send personalized feedback to students and parents on progress and projects."],
-["fb","Recognize top students","retention","","Stronger student loyalty",["Student Retention","Student Engagement"],"Run recognition (certificates, shout-outs, leaderboards) for top students."],
-["fb","Monitor feedback effectiveness","renewal","","Improved retention",["Student Retention","Revenue Protection"],"Compare renewal of students who got feedback against those who did not."],
-["as","Consultant assessment session","assessAcc","","More reliable evaluation",["Educational Quality"],"Session with an assessment consultant to review the current evaluation approach."],
-["as","Define assessment criteria","gradeAcc","","Consistent evaluation",["Educational Quality","Tutor Performance"],"Write clear criteria and rubrics for each course level."],
-["as","Standardize project grading","gradeSla","","Faster, more reliable delivery",["Operational Efficiency","Parent Satisfaction"],"One grading process and turnaround standard for all student projects."],
-["as","Align exams and quizzes","perf","","Better learning outcomes",["Educational Quality"],"Align exams and quizzes with the curriculum objectives and criteria."],
-["as","Develop tutor grading guidelines","compliance","","Reduced quality inconsistency",["Tutor Performance","Educational Quality"],"Guidelines and examples so tutors grade the same way."],
-["as","Monitor grading completion","onTimeGrade","","Better parent/student experience",["Operational Efficiency","Parent Satisfaction"],"Track grading completion against the SLA and follow up late grading."],
-["qm","Define quality metrics","qualComp","","Early quality detection",["Educational Quality","Risk Prevention"],"Define the quality metrics and thresholds used to review sessions and tutors."],
-["qm","Build performance tracking","atRisk","","Earlier intervention",["Risk Prevention","Student Retention"],"Build tracking of student performance signals to spot problems early."],
-["qm","Generate customized comments","psat","","More personalized communication",["Parent Satisfaction"],"Produce customized progress comments for each student."],
-["qm","Identify at-risk students","churn","","Reduced student loss",["Risk Prevention","Student Retention","Revenue Protection"],"Flag students likely to churn from attendance, performance and engagement."],
-["qm","Analyze student progress","perfImp","","Better learning outcomes",["Educational Quality"],"Analyze progress across levels to find learning gaps."],
-["qm","Recommend interventions","renewal","","Improved retention",["Student Retention","Revenue Protection"],"Recommend and follow up actions for at-risk students."],
-["tt","Develop onboarding training","readiness","","Faster tutor readiness",["Tutor Performance","Operational Efficiency"],"Onboarding program that gets new tutors ready to teach."],
-["tt","First-session training","firstSession","","Better first impression",["Tutor Performance","Student Retention"],"Training focused on running an excellent first session."],
-["tt","Engagement training","attend","","Improved engagement",["Student Engagement","Tutor Performance"],"Techniques to keep students engaged and attending."],
-["tt","Classroom management training","sessionQ","","Fewer classroom issues",["Tutor Performance","Educational Quality"],"Classroom management for 1:1 and group sessions."],
-["tt","Assessment training","gradeAcc","","Better evaluation",["Tutor Performance","Educational Quality"],"Train tutors on the assessment criteria and grading guidelines."],
-["tt","Parent communication training","psat","","Better parent relationships",["Parent Satisfaction","Tutor Performance"],"How to communicate progress and issues with parents."],
-["tt","Retention training","renewal","","Reduced churn",["Student Retention","Revenue Protection"],"Tutor behaviours that drive renewal."],
-["tt","Monthly tutor training","tqs","","Continuous performance improvement",["Tutor Performance"],"Monthly training built on observed quality gaps."],
-["ops","Tutors Meetings","tutorPerf","","Improve tutor effectiveness",["Tutor Performance"],"Regular meetings with tutors to review performance and plans."],
-["ops","Monthly Squad Training","squadKpi","","Higher squad productivity",["Operational Efficiency"],"Monthly training for squad members."],
-["ops","Quality Follow-up","qualComp","","Early quality detection",["Educational Quality","Risk Prevention"],"Follow up quality reports and flags with tutors."],
-["ops","CS Tickets","csSla","psat","Faster resolution, happier parents",["Operational Efficiency","Parent Satisfaction"],"Validate and resolve CS tickets with tutors."],
-["ops","Stand-up Meetings","taskDone","","Tasks delivered on time",["Operational Efficiency"],"Short team stand-ups to unblock work."],
-["ops","Escalation","issueTime","churn","Faster issue resolution, churn prevention",["Risk Prevention","Student Retention"],"Handle escalated student and parent issues."],
-["ops","Study System","studySys","","Higher study system adoption",["Student Engagement","Educational Quality"],"Roll out and follow up use of the study system."],
-["ops","Renewal Rate per Tutor","tutorRenewal","","Tutor-level retention",["Student Retention","Tutor Performance","Revenue Protection"],"Track renewal per tutor and support low performers."],
-["ops","Parent Survey","psat","","Measure parent satisfaction",["Parent Satisfaction"],"Run and analyze the parent survey."],
-["ops","Student Project Grading","gradeDone","","All projects graded",["Operational Efficiency","Student Engagement"],"Grade student projects within the SLA."],
-["ops","Number of Projects","projects","","More projects per student",["Student Engagement"],"Encourage project submissions per student."],
-["ops","Renewal Improvement Plans","renewalImp","","Renewal rate improvement",["Student Retention","Revenue Protection"],"Improvement plans for tutors and courses with low renewal."],
-["ops","Tutor Utilization","util","","Optimize tutor capacity",["Tutor Utilization","Operational Efficiency"],"Match available tutor hours to demand."]];
 function suggest(cats){const m=(c,v)=>cats.includes(c)?v:0;const mx=(...a)=>Math.max(1,...a);
  return{R:mx(m("Student Retention",5),m("Revenue Protection",5),m("Revenue Growth",5),m("Risk Prevention",4),m("Parent Satisfaction",2)),X:mx(m("Parent Satisfaction",5),m("Student Engagement",5),m("Student Retention",3)),E:mx(m("Educational Quality",5),m("Tutor Performance",4),m("Student Engagement",3)),O:mx(m("Operational Efficiency",5),m("Tutor Utilization",5)),S:3};}
 function seed(){
  const kpis={};KSEED.forEach(([id,name,unit,dir,area])=>kpis[id]={name,unit,dir,area,base:null,baseDate:'',target:null,actual:null,freq:'Monthly',src:'',hist:[]});
- const tasks=TSEED.map((t,i)=>({id:'t'+(i+1),bs:t[0],name:t[1],k1:t[2],k2:t[3],obj:t[4],cats:t[5],desc:t[6],specs:[],freq:'Monthly',src:'',status:'Not started',impl:'',attr:'',ctrl:'',factors:'',cost:null,benefit:null,score:suggest(t[5])}));
- return{v:1,weights:{R:30,X:25,E:20,O:15,S:10},org:JSON.parse(JSON.stringify(ORG)),bsq:JSON.parse(JSON.stringify(BSQ)),tasks,kpis,calc:{currency:'EGP'},seq:TSEED.length};
+ const tasks=[];
+ return{v:1,weights:{R:30,X:25,E:20,O:15,S:10},org:JSON.parse(JSON.stringify(ORG)),bsq:JSON.parse(JSON.stringify(BSQ)),tasks,kpis,calc:{currency:'EGP'},seq:0};
 }
 
 /* ---------- state ---------- */
 let SAVED=null;try{SAVED=JSON.parse($('saved-state').textContent);}catch(e){}
 const STAMP=SAVED?.savedAt||'seed';
-const KEY='ischool-impact-v1';
+const KEY='ischool-impact-v2';
 const mig=b=>{(b.tasks||[]).forEach(t=>{if(!Array.isArray(t.specs))t.specs=t.spec?[t.spec]:[];delete t.spec;});return b;};
 const base=()=>{const b=JSON.parse(JSON.stringify(SAVED||seed()));delete b.savedAt;return mig(b);};
 const BASEJ=JSON.stringify(base());
@@ -276,7 +237,7 @@ function vOverview(){
  </div>
  <div class="stats"><div class="stat"><b>${S.tasks.length}</b><span>tasks</span></div><div class="stat"><b>${used}</b><span>KPIs affected</span></div><div class="stat"><b>${measured}</b><span>KPIs measured</span></div><div class="stat"><b class="${unassigned?'warnc':''}">${unassigned}</b><span>tasks without a specialist</span></div><div class="stat"><b>${S.tasks.filter(t=>t.status==='Done').length}</b><span>tasks done</span></div><div class="stat"><b>${S.tasks.filter(t=>warnings(t).length).length}</b><span>results missing evidence</span></div></div>
  <section class="panel"><h3>1 · What is each team member working on?</h3>${Object.keys(ppl).length?`<div class="scroll"><table class="stack"><thead><tr><th>Specialist</th><th>Squad</th><th>Tasks</th></tr></thead><tbody>${Object.entries(ppl).map(([p,ts])=>`<tr><td><b>${h(p)}</b></td><td>${[...new Set(ts.map(t=>t.bs))].map(sqChip).join('')}</td><td>${ts.map(t=>`<a href="#tasks" data-a="open" data-id="${t.id}">${h(t.name)}</a> <span class="tag">${h(t.status)}</span>${t.specs.length>1?' <span class="sm mut">with '+h(t.specs.filter(x=>x!==p).join(', '))+'</span>':''}`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`:''}<p class="note">${unassigned} tasks have no executing specialist yet. Assign them on the tree or in any task's details. A task can have several people.</p></section>
- <section class="panel"><h3>2–4 · KPI, targeted improvement and actual result per task</h3><div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>KPI affected</th><th>Targeted improvement</th><th>Actual result</th><th>Achievement</th><th>Evidence</th></tr></thead><tbody>${S.tasks.map(t=>{const k=S.kpis[t.k1];return `<tr class="click" data-a="open" data-id="${t.id}"><td><b>${h(t.name)}</b><br>${sqChip(t.bs)}</td><td>${h(k?.name||'—')}${t.k2&&S.kpis[t.k2]?'<br><span class="sm mut">+ '+h(S.kpis[t.k2].name)+'</span>':''}</td><td>${k&&k.base!=null&&k.target!=null?f(k.base,k.unit)+' → '+f(k.target,k.unit):'—'}</td><td>${k?fd(diff(t.k1),k.unit):'—'}</td><td>${achHtml(ach(t.k1))}</td><td>${t.attr?'<span class="tag">'+h(t.attr)+'</span>':'<span class="mut sm">—</span>'}</td></tr>`;}).join('')}</tbody></table></div></section>`;
+ <section class="panel"><h3>2–4 · KPI, targeted improvement and actual result per task</h3><div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>KPI affected</th><th>Targeted improvement</th><th>Actual result</th><th>Achievement</th><th>Evidence</th></tr></thead><tbody>${S.tasks.map(t=>{const k=S.kpis[t.k1];return `<tr class="click" data-a="open" data-id="${t.id}"><td><b>${h(t.name)}</b><br>${sqChip(t.bs)}</td><td>${h(k?.name||'—')}${t.k2&&S.kpis[t.k2]?'<br><span class="sm mut">+ '+h(S.kpis[t.k2].name)+'</span>':''}</td><td>${k&&k.base!=null&&k.target!=null?f(k.base,k.unit)+' → '+f(k.target,k.unit):'—'}</td><td>${k?fd(diff(t.k1),k.unit):'—'}</td><td>${achHtml(ach(t.k1))}</td><td>${t.attr?'<span class="tag">'+h(t.attr)+'</span>':'<span class="mut sm">—</span>'}</td></tr>`;}).join('')||'<tr><td colspan="6" class="mut">No tasks yet. Add them in the Tasks tab or on the tree.</td></tr>'}</tbody></table></div></section>`;
 }
 
 /* Tasks */
